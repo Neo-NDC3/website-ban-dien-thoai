@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://THAY-BANG-LINK-RENDER-CUA-BAN.onrender.com/api/$1"
+      "destination": "https://website-ban-dien-thoai.onrender.com/api/$1"
     },
     {
       "source": "/(.*)",
