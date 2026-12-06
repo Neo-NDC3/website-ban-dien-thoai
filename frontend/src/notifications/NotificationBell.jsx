@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '../api/client'
 import { useAuth } from '../auth/useAuth'
-import { subscribeNotifications } from './notificationStore'
+import { openSupportChat, subscribeNotifications } from './notificationStore'
 
 function NotificationTypeBadge({ type }) {
   if (type === 'payment') return <span className="notif-type-icon notif-type-icon--payment" aria-hidden="true">₫</span>
@@ -71,6 +71,17 @@ export default function NotificationBell() {
       apiClient.patch(`/notifications/${item.id}/read`).catch(() => {})
     }
     setOpen(false)
+    const isSupportNotif = item.link?.startsWith('#support')
+      || (item.type === 'message' && item.title?.toLowerCase().includes('hỗ trợ'))
+    if (isSupportNotif) {
+      let customerId = null
+      if (item.link?.includes('customerId=')) {
+        const parsed = Number(new URLSearchParams(item.link.split('?')[1] || '').get('customerId'))
+        if (Number.isFinite(parsed) && parsed > 0) customerId = parsed
+      }
+      openSupportChat(customerId)
+      return
+    }
     if (item.link) navigate(item.link)
   }
 

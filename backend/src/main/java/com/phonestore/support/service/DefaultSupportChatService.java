@@ -59,7 +59,7 @@ public class DefaultSupportChatService implements SupportChatService {
                 "Tin nhắn hỗ trợ mới",
                 customer.getFullName() + ": " + preview(content),
                 "message",
-                "/",
+                "#support?customerId=" + customer.getId(),
                 customer.getId());
 
         return toResponse(saved);
@@ -125,7 +125,7 @@ public class DefaultSupportChatService implements SupportChatService {
                     "Phản hồi từ hỗ trợ PhoneStore",
                     staff.getFullName() + ": " + preview(content),
                     "message",
-                    "/");
+                    "#support");
         }
 
         return toResponse(saved);

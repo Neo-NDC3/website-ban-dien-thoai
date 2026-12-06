@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import apiClient from '../api/client'
 import { useAuth } from '../auth/useAuth'
-import { notifyNotificationsChanged } from '../notifications/notificationStore'
+import { notifyNotificationsChanged, subscribeOpenSupportChat } from '../notifications/notificationStore'
 
 export default function SupportChatWidget() {
   const { user } = useAuth()
@@ -16,6 +16,26 @@ export default function SupportChatWidget() {
   const messagesEndRef = useRef(null)
 
   const isStaffOrAdmin = Boolean(user && (user.role === 'ADMIN' || user.role === 'EMPLOYEE'))
+
+  useEffect(() => {
+    return subscribeOpenSupportChat(async (event) => {
+      setOpen(true)
+      const targetCustomerId = event?.detail?.customerId
+      if (!isStaffOrAdmin || !targetCustomerId) return
+      try {
+        const { data } = await apiClient.get('/support/threads')
+        if (Array.isArray(data)) {
+          setThreads(data)
+          const match = data.find((thread) => thread.customerId === targetCustomerId)
+          if (match) {
+            setSelectedCustomer(match)
+          }
+        }
+      } catch {
+        // Ignore transient errors
+      }
+    })
+  }, [isStaffOrAdmin])
 
   useEffect(() => {
     if (!user || !isStaffOrAdmin) return undefined
