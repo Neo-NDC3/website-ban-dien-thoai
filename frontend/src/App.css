@@ -3467,11 +3467,12 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
 .review-bubble {
   padding: 12px 16px;
   border-radius: 10px;
-  background: #f5f6f8;
-  border: 1px solid #eceef2;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 8px #20232b08;
 }
 .review-bubble--reply {
-  background: #f9fafb;
+  background: #fff;
 }
 .review-bubble-header {
   display: flex;
