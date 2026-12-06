@@ -1129,14 +1129,6 @@ function ProductDetailPage() {
   )
 }
 
-const RATING_LABELS = {
-  1: 'Chưa hài lòng',
-  2: 'Tạm được',
-  3: 'Bình thường',
-  4: 'Hài lòng',
-  5: 'Rất hài lòng',
-}
-
 function StarRatingDisplay({ rating, size = 'sm' }) {
   const rounded = Math.round(Number(rating || 0))
   return (
@@ -1150,7 +1142,7 @@ function StarRatingDisplay({ rating, size = 'sm' }) {
 
 function ProductReviewsSection({ productId, summary, loading, error, onReviewsUpdated }) {
   const { user } = useAuth()
-  const [selectedRating, setSelectedRating] = useState(5)
+  const [selectedRating, setSelectedRating] = useState(0)
   const [hoveredRating, setHoveredRating] = useState(0)
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -1170,6 +1162,11 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (selectedRating < 1 || selectedRating > 5) {
+      setSubmitError('Vui lòng chọn số sao đánh giá.')
+      setSubmitSuccess('')
+      return
+    }
     const trimmed = comment.trim()
     if (!trimmed) {
       setSubmitError('Vui lòng nhập nội dung bình luận.')
@@ -1186,7 +1183,7 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
         comment: trimmed,
       })
       setComment('')
-      setSelectedRating(5)
+      setSelectedRating(0)
       setSubmitSuccess('Cảm ơn bạn! Đánh giá của bạn đã được đăng.')
       await refreshReviews()
     } catch (err) {
@@ -1268,7 +1265,6 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
                     </button>
                   ))}
                 </div>
-                <span className="reviews-picker-text">{RATING_LABELS[activeDisplayRating]}</span>
               </div>
 
               <label className="reviews-textarea-label">
