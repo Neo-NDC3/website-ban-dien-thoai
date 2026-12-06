@@ -1107,6 +1107,7 @@ function ProductDetailPage() {
       </section>
 
       <ProductReviewsSection
+        key={product.id}
         productId={product.id}
         summary={reviewSummary}
         loading={reviewsLoading}
@@ -1140,6 +1141,8 @@ function StarRatingDisplay({ rating, size = 'sm' }) {
   )
 }
 
+const REVIEWS_PER_PAGE = 5
+
 function ProductReviewsSection({ productId, summary, loading, error, onReviewsUpdated }) {
   const { user } = useAuth()
   const [selectedRating, setSelectedRating] = useState(0)
@@ -1149,6 +1152,7 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
   const [submitError, setSubmitError] = useState('')
   const [submitSuccess, setSubmitSuccess] = useState('')
   const [deletingId, setDeletingId] = useState(null)
+  const [reviewPage, setReviewPage] = useState(0)
 
   async function refreshReviews() {
     const { data } = await apiClient.get(`/products/${productId}/reviews`)
@@ -1184,6 +1188,7 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
       })
       setComment('')
       setSelectedRating(0)
+      setReviewPage(0)
       setSubmitSuccess('Cảm ơn bạn! Đánh giá của bạn đã được đăng.')
       await refreshReviews()
     } catch (err) {
@@ -1209,6 +1214,13 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
 
   const activeDisplayRating = hoveredRating || selectedRating
   const total = summary.totalReviews || 0
+  const totalReviewPages = Math.max(1, Math.ceil(summary.reviews.length / REVIEWS_PER_PAGE))
+  const safeReviewPage = Math.min(reviewPage, totalReviewPages - 1)
+  const visibleReviews = summary.reviews.slice(
+    safeReviewPage * REVIEWS_PER_PAGE,
+    (safeReviewPage + 1) * REVIEWS_PER_PAGE,
+  )
+  const reviewPageItems = buildPaginationItems(safeReviewPage, totalReviewPages)
 
   return (
     <section id="product-reviews" className="detail-reviews-section" aria-labelledby="product-reviews-title">
@@ -1304,41 +1316,81 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
           <p className="reviews-empty">Chưa có bình luận nào. Hãy là người đầu tiên đánh giá sản phẩm này!</p>
         )}
         {!loading && !error && summary.reviews.length > 0 && (
-          <ul className="reviews-list">
-            {summary.reviews.map((review) => {
-              const canDelete = Boolean(user && (user.id === review.userId || user.role === 'ADMIN'))
-              const initial = (review.authorName || 'K').trim().charAt(0).toUpperCase()
-              return (
-                <li key={review.id} className="review-item">
-                  <div className="review-item-header">
-                    <div className="review-author">
-                      <span className="review-avatar" aria-hidden="true">{initial}</span>
-                      <div>
-                        <strong>{review.authorName}</strong>
-                        <time dateTime={review.createdAt}>
-                          {review.createdAt ? new Date(review.createdAt).toLocaleString('vi-VN') : 'Vừa xong'}
-                        </time>
+          <>
+            <ul className="reviews-list">
+              {visibleReviews.map((review) => {
+                const canDelete = Boolean(user && (user.id === review.userId || user.role === 'ADMIN'))
+                const initial = (review.authorName || 'K').trim().charAt(0).toUpperCase()
+                return (
+                  <li key={review.id} className="review-item">
+                    <div className="review-item-header">
+                      <div className="review-author">
+                        <span className="review-avatar" aria-hidden="true">{initial}</span>
+                        <div>
+                          <strong>{review.authorName}</strong>
+                          <time dateTime={review.createdAt}>
+                            {review.createdAt ? new Date(review.createdAt).toLocaleString('vi-VN') : 'Vừa xong'}
+                          </time>
+                        </div>
+                      </div>
+                      <div className="review-item-actions">
+                        <StarRatingDisplay rating={review.rating} />
+                        {canDelete && (
+                          <button
+                            type="button"
+                            className="review-delete-btn"
+                            disabled={deletingId === review.id}
+                            onClick={() => handleDelete(review.id)}
+                          >
+                            {deletingId === review.id ? 'Đang xóa...' : 'Xóa'}
+                          </button>
+                        )}
                       </div>
                     </div>
-                    <div className="review-item-actions">
-                      <StarRatingDisplay rating={review.rating} />
-                      {canDelete && (
-                        <button
-                          type="button"
-                          className="review-delete-btn"
-                          disabled={deletingId === review.id}
-                          onClick={() => handleDelete(review.id)}
-                        >
-                          {deletingId === review.id ? 'Đang xóa...' : 'Xóa'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <p className="review-comment">{review.comment}</p>
-                </li>
-              )
-            })}
-          </ul>
+                    <p className="review-comment">{review.comment}</p>
+                  </li>
+                )
+              })}
+            </ul>
+
+            {totalReviewPages > 1 && (
+              <nav className="pagination" aria-label="Phân trang bình luận">
+                <button
+                  type="button"
+                  className="pagination-nav"
+                  disabled={safeReviewPage === 0}
+                  onClick={() => setReviewPage(safeReviewPage - 1)}
+                >
+                  Trước
+                </button>
+                <div className="pagination-pages">
+                  {reviewPageItems.map((item, index) => (
+                    item === 'ellipsis' ? (
+                      <span key={`review-ellipsis-${index}`} className="pagination-ellipsis" aria-hidden="true">…</span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        className={`pagination-page${item === safeReviewPage ? ' is-active' : ''}`}
+                        aria-current={item === safeReviewPage ? 'page' : undefined}
+                        onClick={() => setReviewPage(item)}
+                      >
+                        {item + 1}
+                      </button>
+                    )
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="pagination-nav"
+                  disabled={safeReviewPage >= totalReviewPages - 1}
+                  onClick={() => setReviewPage(safeReviewPage + 1)}
+                >
+                  Sau
+                </button>
+              </nav>
+            )}
+          </>
         )}
       </div>
     </section>
