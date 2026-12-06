@@ -179,10 +179,6 @@ function StoreLayout({ apiStatus }) {
             <NavLink to="/policies#warranty">Chính sách bảo hành</NavLink>
             <NavLink to="/policies#promotions">Điều khoản ưu đãi</NavLink>
             <NavLink to="/policies#payment">Quy định thanh toán</NavLink>
-            <span className={`api-status api-status--${apiStatus.state}`} role="status">
-              <span className="status-dot" />
-              API: {apiStatus.label}
-            </span>
           </div>
         </div>
       </footer>
