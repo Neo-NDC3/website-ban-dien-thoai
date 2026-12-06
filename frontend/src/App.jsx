@@ -1141,7 +1141,7 @@ function StarRatingDisplay({ rating, size = 'sm' }) {
   )
 }
 
-const REVIEWS_PER_PAGE = 5
+const REVIEWS_PER_PAGE = 3
 
 function ProductReviewsSection({ productId, summary, loading, error, onReviewsUpdated }) {
   const { user } = useAuth()
@@ -1353,7 +1353,7 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
               })}
             </ul>
 
-            {totalReviewPages > 1 && (
+            {totalReviewPages >= 1 && (
               <nav className="pagination" aria-label="Phân trang bình luận">
                 <button
                   type="button"
