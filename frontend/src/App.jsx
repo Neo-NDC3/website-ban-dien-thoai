@@ -1354,24 +1354,25 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
             </ul>
 
             {totalReviewPages >= 1 && (
-              <nav className="pagination" aria-label="Phân trang bình luận">
+              <nav className="reviews-pagination" aria-label="Phân trang bình luận">
                 <button
                   type="button"
-                  className="pagination-nav"
+                  className="reviews-page-arrow"
+                  aria-label="Trang bình luận trước"
                   disabled={safeReviewPage === 0}
                   onClick={() => setReviewPage(safeReviewPage - 1)}
                 >
-                  Trước
+                  ‹
                 </button>
-                <div className="pagination-pages">
+                <div className="reviews-page-list">
                   {reviewPageItems.map((item, index) => (
                     item === 'ellipsis' ? (
-                      <span key={`review-ellipsis-${index}`} className="pagination-ellipsis" aria-hidden="true">…</span>
+                      <span key={`review-ellipsis-${index}`} className="reviews-page-ellipsis" aria-hidden="true">…</span>
                     ) : (
                       <button
                         key={item}
                         type="button"
-                        className={`pagination-page${item === safeReviewPage ? ' is-active' : ''}`}
+                        className={`reviews-page-num${item === safeReviewPage ? ' is-active' : ''}`}
                         aria-current={item === safeReviewPage ? 'page' : undefined}
                         onClick={() => setReviewPage(item)}
                       >
@@ -1382,12 +1383,14 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
                 </div>
                 <button
                   type="button"
-                  className="pagination-nav"
+                  className="reviews-page-arrow"
+                  aria-label="Trang bình luận sau"
                   disabled={safeReviewPage >= totalReviewPages - 1}
                   onClick={() => setReviewPage(safeReviewPage + 1)}
                 >
-                  Sau
+                  ›
                 </button>
+                <span className="reviews-page-info">Trang {safeReviewPage + 1}/{totalReviewPages}</span>
               </nav>
             )}
           </>
