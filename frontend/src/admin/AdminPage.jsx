@@ -1584,7 +1584,7 @@ export default function AdminPage() {
           <section className="admin-panel">
             <div className="admin-panel-heading">
               <div>
-                <h2>Nhân viên và khách hàng</h2>
+                <h2>Tài khoản</h2>
                 <p>{filteredUsers.length} / {users.length} tài khoản · tài khoản ngừng kích hoạt không thể đăng nhập hoặc dùng JWT đang còn hạn.</p>
               </div>
             </div>
