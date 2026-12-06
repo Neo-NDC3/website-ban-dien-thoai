@@ -3631,6 +3631,9 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   box-shadow: 0 20px 50px #20232b26;
   overflow: hidden;
 }
+.support-chat-box:has(.support-login-box) {
+  height: auto;
+}
 .support-chat-header {
   display: flex;
   align-items: center;
@@ -3676,12 +3679,11 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   background: #ffffff40;
 }
 .support-login-box {
-  flex: 1;
-  padding: 26px 20px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 14px;
 }
 .support-login-box p {
