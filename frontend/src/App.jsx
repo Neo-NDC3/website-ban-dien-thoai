@@ -61,12 +61,12 @@ function StoreLayout({ apiStatus }) {
                 <span className="account-user-name">{user.fullName}</span>
               </NavLink>
             )}
-            <NavLink className="header-cart" to="/cart" aria-label={`Giỏ hàng${itemCount > 0 ? `, ${itemCount} sản phẩm` : ''}`}>
+            <NavLink className="header-cart" to="/cart" title="Giỏ hàng" aria-label={`Giỏ hàng${itemCount > 0 ? `, ${itemCount} sản phẩm` : ''}`}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5.5 8h13l-1 12h-11l-1-12Z" />
-                <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+                <circle cx="9" cy="20" r="1.5" />
+                <circle cx="18" cy="20" r="1.5" />
+                <path d="M2.5 4h2.8l2.2 11h10.8l2-7.5H6.2" />
               </svg>
-              <span>Giỏ hàng</span>
               {itemCount > 0 && <span className="header-cart-count">{itemCount}</span>}
             </NavLink>
             {user ? (

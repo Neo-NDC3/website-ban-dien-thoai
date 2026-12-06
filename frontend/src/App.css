@@ -1372,33 +1372,34 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
 .header-cart {
   position: relative;
   display: inline-flex;
-  width: 78px;
+  width: 52px;
   height: 52px;
   min-height: 52px;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 6px;
+  padding: 0;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--ink);
   background: #fff;
-  font-size: 10px;
-  font-weight: 650;
-  white-space: nowrap;
   transition: border-color .2s ease, background .2s ease, transform .2s ease;
 }
 .header-cart:hover { border-color: #e8ad9d; background: #fff8f5; transform: translateY(-1px); }
-.header-cart svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.header-cart svg { width: 21px; height: 21px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 .header-cart-count {
+  position: absolute;
+  top: 5px;
+  right: 5px;
   display: grid;
   min-width: 18px;
   height: 18px;
+  padding: 0 4px;
   place-items: center;
   border-radius: 999px;
   color: #fff;
   background: var(--accent);
-  font-size: 9px;
+  font-size: 10px;
+  font-weight: 700;
   line-height: 1;
 }
 .header-search {
@@ -1506,8 +1507,8 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
     grid-row: 2;
   }
   .header-actions { gap: 6px; }
-  .header-cart { width: 78px; height: 52px; min-height: 52px; padding: 5px; }
-  .header-cart svg { width: 16px; height: 16px; }
+  .header-cart { width: 50px; height: 50px; min-height: 50px; }
+  .header-cart svg { width: 20px; height: 20px; }
   .main-nav {
     min-height: 42px;
     flex: initial;
@@ -1524,10 +1525,8 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   .header-main .brand { gap: 7px; font-size: 17px; }
   .header-main .brand-mark { width: 29px; height: 29px; }
   .header-actions { gap: 4px; }
-  .header-cart-count { position: absolute; transform: translate(11px, -11px); }
-  .header-cart { width: 66px; height: 50px; min-height: 50px; gap: 3px; font-size: 9px; }
-  .header-cart svg { width: 15px; height: 15px; }
-  .header-cart > span:not(.header-cart-count) { display: inline; }
+  .header-cart { width: 46px; height: 46px; min-height: 46px; }
+  .header-cart svg { width: 19px; height: 19px; }
   .header-main .account-link { width: 66px; height: 50px; min-height: 50px; padding: 5px; font-size: 9px; }
   .main-nav { gap: 18px; font-size: 10px; }
   .coupon-form > div { flex-direction: column; }
