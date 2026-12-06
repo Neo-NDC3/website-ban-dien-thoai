@@ -2188,24 +2188,25 @@ function OrderHistoryPage() {
         })}
       </div>
       {!loading && !error && orders.length > 0 && totalOrderPages >= 1 && (
-        <nav className="pagination" aria-label="Phân trang lịch sử đơn hàng">
+        <nav className="reviews-pagination" aria-label="Phân trang lịch sử đơn hàng">
           <button
             type="button"
-            className="pagination-nav"
+            className="reviews-page-arrow"
+            aria-label="Trang đơn hàng trước"
             disabled={safeOrderPage === 0}
             onClick={() => goToOrderPage(safeOrderPage - 1)}
           >
-            Trước
+            ‹
           </button>
-          <div className="pagination-pages">
+          <div className="reviews-page-list">
             {orderPageItems.map((item, index) => (
               item === 'ellipsis' ? (
-                <span key={`order-ellipsis-${index}`} className="pagination-ellipsis" aria-hidden="true">…</span>
+                <span key={`order-ellipsis-${index}`} className="reviews-page-ellipsis" aria-hidden="true">…</span>
               ) : (
                 <button
                   key={item}
                   type="button"
-                  className={`pagination-page${item === safeOrderPage ? ' is-active' : ''}`}
+                  className={`reviews-page-num${item === safeOrderPage ? ' is-active' : ''}`}
                   aria-current={item === safeOrderPage ? 'page' : undefined}
                   onClick={() => goToOrderPage(item)}
                 >
@@ -2216,12 +2217,14 @@ function OrderHistoryPage() {
           </div>
           <button
             type="button"
-            className="pagination-nav"
+            className="reviews-page-arrow"
+            aria-label="Trang đơn hàng sau"
             disabled={safeOrderPage >= totalOrderPages - 1}
             onClick={() => goToOrderPage(safeOrderPage + 1)}
           >
-            Sau
+            ›
           </button>
+          <span className="reviews-page-info">Trang {safeOrderPage + 1}/{totalOrderPages}</span>
         </nav>
       )}
     </section>
