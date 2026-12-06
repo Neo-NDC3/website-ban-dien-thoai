@@ -10,6 +10,8 @@ import { buildCheckoutQuote, normalizeOrderAmount, quoteAmountsChanged } from '.
 import ProfilePage from './auth/ProfilePage'
 import PromotionsPage from './promotions/PromotionsPage'
 import { readSavedPromotionCodes } from './promotions/promotionStorage'
+import NotificationBell from './notifications/NotificationBell'
+import { pushNotification } from './notifications/notificationStore'
 import { formatPrice } from './utils/formatPrice'
 import './App.css'
 
@@ -69,6 +71,7 @@ function StoreLayout({ apiStatus }) {
               </svg>
               {itemCount > 0 && <span className="header-cart-count">{itemCount}</span>}
             </NavLink>
+            <NotificationBell key={user?.id || 'guest'} />
             {user ? (
               <button className="account-logout" type="button" onClick={logout}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1190,6 +1193,12 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
       setSelectedRating(0)
       setReviewPage(0)
       setSubmitSuccess('Cảm ơn bạn! Đánh giá của bạn đã được đăng.')
+      pushNotification(user.id, {
+        title: 'Đã gửi đánh giá & bình luận',
+        message: `Bạn vừa đánh giá ${selectedRating}★ cho sản phẩm.`,
+        type: 'message',
+        link: `/products/${productId}`,
+      })
       await refreshReviews()
     } catch (err) {
       const apiMessage = err?.response?.data?.message
@@ -1704,7 +1713,7 @@ function CheckoutPage() {
       }
 
       orderSubmissionStarted = true
-      await apiClient.post('/orders', {
+      const { data: createdOrder } = await apiClient.post('/orders', {
         recipientName: useAccountAddress ? user.fullName : form.recipientName,
         phone: useAccountAddress ? user.phone : form.phone,
         shippingAddress: orderAddress,
@@ -1712,6 +1721,12 @@ function CheckoutPage() {
         items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
         couponCode: latestQuote.couponCode,
         expectedTotalAmount: normalizeOrderAmount(latestQuote.totalAmount),
+      })
+      pushNotification(user.id, {
+        title: 'Đặt hàng & thanh toán thành công',
+        message: `Đơn ${createdOrder?.orderNumber || ''} (${formatPrice(latestQuote.totalAmount)}) đã được ghi nhận.`,
+        type: 'payment',
+        link: '/orders',
       })
       clearCart()
       navigate('/orders')
@@ -2007,6 +2022,12 @@ function OrderHistoryPage() {
       const { data } = await apiClient.post(`/orders/${orderId}/cancel`)
       setOrders((current) => current.map((order) => order.id === orderId ? data : order))
       setNotice('Đơn hàng đã được hủy.')
+      pushNotification(user.id, {
+        title: 'Đã hủy đơn hàng',
+        message: `Đơn ${data?.orderNumber || ''} đã được hủy thành công.`,
+        type: 'payment',
+        link: '/orders',
+      })
     } catch (requestError) {
       setError(requestError.response?.data?.detail || 'Không thể hủy đơn hàng. Vui lòng tải lại trang và thử lại.')
     } finally {
@@ -2026,6 +2047,12 @@ function OrderHistoryPage() {
       const { data } = await apiClient.post(`/orders/${orderId}/confirm-delivery`)
       setOrders((current) => current.map((order) => order.id === orderId ? data : order))
       setNotice('Đã xác nhận nhận hàng. Trạng thái đơn hàng đã được cập nhật.')
+      pushNotification(user.id, {
+        title: 'Đã xác nhận nhận hàng',
+        message: `Đơn ${data?.orderNumber || ''} đã được cập nhật hoàn tất.`,
+        type: 'payment',
+        link: '/orders',
+      })
     } catch (requestError) {
       setError(requestError.response?.data?.detail || 'Không thể xác nhận đã nhận hàng. Vui lòng tải lại trang và thử lại.')
     } finally {
