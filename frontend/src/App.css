@@ -10,7 +10,7 @@ body { background: #f7f8fa; }
 .account-link { padding: 11px 16px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; font-weight: 650; }
 .account-link span { padding-left: 9px; color: var(--accent); }
 main { flex: 1; display: flex; flex-direction: column; }
-.hero { position: relative; overflow: hidden; width: 100%; max-width: 1480px; min-height: 620px; margin: 0 auto; padding: 82px clamp(16px, 2vw, 32px) 35px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.hero { position: relative; overflow: hidden; width: 100%; max-width: 1480px; min-height: 500px; margin: 0 auto; padding: 28px clamp(16px, 2vw, 32px) 28px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
 .hero::before { content: ""; position: absolute; width: 600px; height: 600px; border-radius: 50%; top: -270px; right: -120px; background: #f1f2f5; z-index: -1; }
 .hero-copy { z-index: 1; padding-bottom: 35px; }
 .eyebrow { margin: 0 0 16px; padding-left: 5px; color: var(--accent); font-size: 15px; letter-spacing: 1.65px; font-weight: 750; }
