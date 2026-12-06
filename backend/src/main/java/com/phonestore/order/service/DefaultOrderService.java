@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,7 @@ import com.phonestore.auth.repository.AccountUserRepository;
 import com.phonestore.auth.model.AccountUser;
 import com.phonestore.auth.model.UserRole;
 import com.phonestore.catalog.model.ProductVariant;
+import com.phonestore.notification.service.NotificationService;
 import com.phonestore.order.dto.CreateCounterSaleRequest;
 import com.phonestore.order.dto.CreateOrderItemRequest;
 import com.phonestore.order.dto.CreateOrderRequest;
@@ -40,6 +42,7 @@ public class DefaultOrderService implements OrderService {
     private final StoreOrderRepository storeOrderRepository;
     private final PromotionService promotionService;
     private final OrderCancellationService orderCancellationService;
+    private final NotificationService notificationService;
 
     public DefaultOrderService(
             AccountUserRepository accountUserRepository,
@@ -47,11 +50,29 @@ public class DefaultOrderService implements OrderService {
             StoreOrderRepository storeOrderRepository,
             PromotionService promotionService,
             OrderCancellationService orderCancellationService) {
+        this(
+                accountUserRepository,
+                productVariantRepository,
+                storeOrderRepository,
+                promotionService,
+                orderCancellationService,
+                null);
+    }
+
+    @Autowired
+    public DefaultOrderService(
+            AccountUserRepository accountUserRepository,
+            ProductVariantOrderRepository productVariantRepository,
+            StoreOrderRepository storeOrderRepository,
+            PromotionService promotionService,
+            OrderCancellationService orderCancellationService,
+            NotificationService notificationService) {
         this.accountUserRepository = accountUserRepository;
         this.productVariantRepository = productVariantRepository;
         this.storeOrderRepository = storeOrderRepository;
         this.promotionService = promotionService;
         this.orderCancellationService = orderCancellationService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -191,7 +212,24 @@ public class DefaultOrderService implements OrderService {
                     variant.getPrice()));
         }
 
-        return OrderResponseMapper.toResponse(storeOrderRepository.save(order));
+        StoreOrder savedOrder = storeOrderRepository.save(order);
+        if (notificationService != null && channel == OrderChannel.ONLINE) {
+            if (customer != null) {
+                notificationService.notifyUser(
+                        customer,
+                        "Đặt hàng & thanh toán thành công",
+                        "Đơn " + savedOrder.getOrderNumber() + " đã được ghi nhận.",
+                        "payment",
+                        "/orders");
+            }
+            notificationService.notifyAdmins(
+                    "Đơn hàng mới cần xử lý",
+                    "Đơn " + savedOrder.getOrderNumber() + " vừa được đặt.",
+                    "payment",
+                    "/admin",
+                    customer != null ? customer.getId() : null);
+        }
+        return OrderResponseMapper.toResponse(savedOrder);
     }
 
     private Set<Long> uniqueVariantIds(List<CreateOrderItemRequest> items) {
@@ -227,6 +265,20 @@ public class DefaultOrderService implements OrderService {
         StoreOrder order = storeOrderRepository.findByIdAndCustomerIdForUpdate(orderId, customer.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         orderCancellationService.cancel(order);
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    customer,
+                    "Đã hủy đơn hàng",
+                    "Đơn " + order.getOrderNumber() + " đã được hủy thành công.",
+                    "payment",
+                    "/orders");
+            notificationService.notifyAdmins(
+                    "Khách hàng hủy đơn",
+                    "Đơn " + order.getOrderNumber() + " vừa bị khách hàng hủy.",
+                    "payment",
+                    "/admin",
+                    customer.getId());
+        }
         return OrderResponseMapper.toResponse(order);
     }
 
@@ -244,6 +296,20 @@ public class DefaultOrderService implements OrderService {
         if (order.getChannel() != OrderChannel.ONLINE || !order.changeStatus(OrderStatus.DELIVERED)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Only shipped online orders can be confirmed as delivered");
+        }
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    customer,
+                    "Đã xác nhận nhận hàng",
+                    "Đơn " + order.getOrderNumber() + " đã giao thành công.",
+                    "payment",
+                    "/orders");
+            notificationService.notifyAdmins(
+                    "Khách đã nhận hàng",
+                    "Khách hàng đã xác nhận nhận đơn " + order.getOrderNumber() + ".",
+                    "payment",
+                    "/admin",
+                    customer.getId());
         }
         return OrderResponseMapper.toResponse(order);
     }

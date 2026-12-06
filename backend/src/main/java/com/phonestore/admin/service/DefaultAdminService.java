@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ import com.phonestore.catalog.repository.BrandRepository;
 import com.phonestore.catalog.repository.CategoryRepository;
 import com.phonestore.catalog.repository.ProductRepository;
 import com.phonestore.catalog.repository.ProductVariantRepository;
+import com.phonestore.notification.service.NotificationService;
 import com.phonestore.order.dto.OrderResponse;
 import com.phonestore.order.model.OrderStatus;
 import com.phonestore.order.model.StoreOrder;
@@ -49,6 +51,7 @@ public class DefaultAdminService implements AdminService {
     private final StoreOrderRepository orderRepository;
     private final PromotionService promotionService;
     private final OrderCancellationService orderCancellationService;
+    private final NotificationService notificationService;
 
     public DefaultAdminService(
             BrandRepository brandRepository,
@@ -58,6 +61,27 @@ public class DefaultAdminService implements AdminService {
             StoreOrderRepository orderRepository,
             PromotionService promotionService,
             OrderCancellationService orderCancellationService) {
+        this(
+                brandRepository,
+                categoryRepository,
+                productRepository,
+                variantRepository,
+                orderRepository,
+                promotionService,
+                orderCancellationService,
+                null);
+    }
+
+    @Autowired
+    public DefaultAdminService(
+            BrandRepository brandRepository,
+            CategoryRepository categoryRepository,
+            ProductRepository productRepository,
+            ProductVariantRepository variantRepository,
+            StoreOrderRepository orderRepository,
+            PromotionService promotionService,
+            OrderCancellationService orderCancellationService,
+            NotificationService notificationService) {
         this.brandRepository = brandRepository;
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
@@ -65,6 +89,7 @@ public class DefaultAdminService implements AdminService {
         this.orderRepository = orderRepository;
         this.promotionService = promotionService;
         this.orderCancellationService = orderCancellationService;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -253,13 +278,35 @@ public class DefaultAdminService implements AdminService {
         }
         if (nextStatus == OrderStatus.CANCELLED) {
             orderCancellationService.cancel(order);
+            notifyOrderStatusChange(order, nextStatus);
             return OrderResponseMapper.toResponse(order);
         }
         if (!order.changeStatus(nextStatus)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Order status cannot change from " + currentStatus + " to " + nextStatus);
         }
+        notifyOrderStatusChange(order, nextStatus);
         return OrderResponseMapper.toResponse(order);
+    }
+
+    private void notifyOrderStatusChange(StoreOrder order, OrderStatus nextStatus) {
+        if (notificationService == null || order.getCustomer() == null) {
+            return;
+        }
+        String statusLabel = switch (nextStatus) {
+            case PENDING -> "Chờ xác nhận";
+            case CONFIRMED -> "Đã xác nhận";
+            case SHIPPED -> "Đang giao hàng";
+            case DELIVERED -> "Đã giao hàng";
+            case COMPLETED -> "Hoàn thành";
+            case CANCELLED -> "Đã hủy";
+        };
+        notificationService.notifyUser(
+                order.getCustomer(),
+                "Cập nhật đơn hàng",
+                "Đơn " + order.getOrderNumber() + " đã chuyển sang: " + statusLabel + ".",
+                "payment",
+                "/orders");
     }
 
     @Override

@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ import com.phonestore.catalog.model.ProductReviewReply;
 import com.phonestore.catalog.repository.ProductRepository;
 import com.phonestore.catalog.repository.ProductReviewReplyRepository;
 import com.phonestore.catalog.repository.ProductReviewRepository;
+import com.phonestore.notification.service.NotificationService;
 
 @Service
 @Transactional(readOnly = true)
@@ -35,16 +37,33 @@ public class DefaultProductReviewService implements ProductReviewService {
     private final ProductReviewRepository productReviewRepository;
     private final ProductReviewReplyRepository productReviewReplyRepository;
     private final AccountUserRepository accountUserRepository;
+    private final NotificationService notificationService;
 
     public DefaultProductReviewService(
             ProductRepository productRepository,
             ProductReviewRepository productReviewRepository,
             ProductReviewReplyRepository productReviewReplyRepository,
             AccountUserRepository accountUserRepository) {
+        this(
+                productRepository,
+                productReviewRepository,
+                productReviewReplyRepository,
+                accountUserRepository,
+                null);
+    }
+
+    @Autowired
+    public DefaultProductReviewService(
+            ProductRepository productRepository,
+            ProductReviewRepository productReviewRepository,
+            ProductReviewReplyRepository productReviewReplyRepository,
+            AccountUserRepository accountUserRepository,
+            NotificationService notificationService) {
         this.productRepository = productRepository;
         this.productReviewRepository = productReviewRepository;
         this.productReviewReplyRepository = productReviewReplyRepository;
         this.accountUserRepository = accountUserRepository;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -90,6 +109,14 @@ public class DefaultProductReviewService implements ProductReviewService {
 
         ProductReview saved = productReviewRepository.save(
                 new ProductReview(product, user, request.rating(), comment));
+        if (notificationService != null) {
+            notificationService.notifyAdmins(
+                    "Đánh giá sản phẩm mới",
+                    user.getFullName() + " vừa đánh giá " + request.rating() + "★ cho " + product.getName() + ".",
+                    "message",
+                    "/products/" + product.getId(),
+                    user.getId());
+        }
         return toResponse(saved, List.of());
     }
 
@@ -143,6 +170,14 @@ public class DefaultProductReviewService implements ProductReviewService {
 
         ProductReviewReply saved = productReviewReplyRepository.save(
                 new ProductReviewReply(review, user, comment));
+        if (notificationService != null && !review.getUser().getId().equals(user.getId())) {
+            notificationService.notifyUser(
+                    review.getUser(),
+                    "Có phản hồi bình luận mới",
+                    user.getFullName() + " đã trả lời bình luận của bạn.",
+                    "message",
+                    "/products/" + productId);
+        }
         return toReplyResponse(saved);
     }
 
