@@ -3096,3 +3096,57 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   font-size: 11.5px;
   font-weight: 500;
 }
+
+.orders-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.orders-page-header h1 {
+  margin: 0;
+}
+.orders-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 340px);
+}
+.orders-search-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  outline-color: #e8ad9d;
+}
+.orders-search-clear {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.orders-search-clear:hover {
+  border-color: #e8ad9d;
+  color: var(--accent);
+}
+.orders-search-reset {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}

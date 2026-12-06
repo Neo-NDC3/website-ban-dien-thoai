@@ -1977,6 +1977,7 @@ function OrderHistoryPage() {
   const [notice, setNotice] = useState('')
   const [cancellingOrderId, setCancellingOrderId] = useState(null)
   const [confirmingDeliveryOrderId, setConfirmingDeliveryOrderId] = useState(null)
+  const [orderSearch, setOrderSearch] = useState('')
   const [orderPage, setOrderPage] = useState(0)
 
   useEffect(() => {
@@ -2054,9 +2055,21 @@ function OrderHistoryPage() {
     )
   }
 
-  const totalOrderPages = Math.max(1, Math.ceil(orders.length / ORDERS_PER_PAGE))
+  const normalizedQuery = orderSearch.trim().toLowerCase()
+  const filteredOrders = normalizedQuery
+    ? orders.filter((order) => {
+        const statusText = (orderStatusLabels[order.status] || order.status || '').toLowerCase()
+        const matchesHeader = [order.orderNumber, order.recipientName, order.phone, statusText]
+          .some((field) => String(field || '').toLowerCase().includes(normalizedQuery))
+        if (matchesHeader) return true
+        return (order.items || []).some((item) =>
+          String(item.productName || '').toLowerCase().includes(normalizedQuery))
+      })
+    : orders
+
+  const totalOrderPages = Math.max(1, Math.ceil(filteredOrders.length / ORDERS_PER_PAGE))
   const safeOrderPage = Math.min(orderPage, totalOrderPages - 1)
-  const visibleOrders = orders.slice(
+  const visibleOrders = filteredOrders.slice(
     safeOrderPage * ORDERS_PER_PAGE,
     (safeOrderPage + 1) * ORDERS_PER_PAGE,
   )
@@ -2069,8 +2082,38 @@ function OrderHistoryPage() {
 
   return (
     <section className="orders-page">
-      <p className="eyebrow">TÀI KHOẢN CỦA BẠN</p>
-      <h1>Lịch sử đơn hàng</h1>
+      <div className="orders-page-header">
+        <div>
+          <p className="eyebrow">TÀI KHOẢN CỦA BẠN</p>
+          <h1>Lịch sử đơn hàng</h1>
+        </div>
+        {!loading && !error && orders.length > 0 && (
+          <div className="orders-search-bar">
+            <input
+              type="search"
+              aria-label="Tìm kiếm đơn hàng"
+              value={orderSearch}
+              onChange={(event) => {
+                setOrderSearch(event.target.value)
+                setOrderPage(0)
+              }}
+              placeholder="Tìm mã đơn, tên sản phẩm, SĐT..."
+            />
+            {orderSearch && (
+              <button
+                type="button"
+                className="orders-search-clear"
+                onClick={() => {
+                  setOrderSearch('')
+                  setOrderPage(0)
+                }}
+              >
+                Xóa
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       {loading && <p className="catalog-message">Đang tải đơn hàng...</p>}
       {error && <p className="catalog-message catalog-message--error" role="alert">{error}</p>}
       {notice && <p className="profile-notice" role="status">{notice}</p>}
@@ -2078,6 +2121,21 @@ function OrderHistoryPage() {
         <div className="orders-empty">
           <p>Bạn chưa có đơn hàng nào.</p>
           <NavLink className="text-link" to="/products">Khám phá điện thoại</NavLink>
+        </div>
+      )}
+      {!loading && !error && orders.length > 0 && filteredOrders.length === 0 && (
+        <div className="orders-empty">
+          <p>Không tìm thấy đơn hàng nào khớp với "{orderSearch.trim()}".</p>
+          <button
+            type="button"
+            className="text-link orders-search-reset"
+            onClick={() => {
+              setOrderSearch('')
+              setOrderPage(0)
+            }}
+          >
+            Xem tất cả đơn hàng
+          </button>
         </div>
       )}
       <div className="orders-list">
@@ -2187,7 +2245,7 @@ function OrderHistoryPage() {
           )
         })}
       </div>
-      {!loading && !error && orders.length > 0 && totalOrderPages >= 1 && (
+      {!loading && !error && filteredOrders.length > 0 && totalOrderPages >= 1 && (
         <nav className="reviews-pagination" aria-label="Phân trang lịch sử đơn hàng">
           <button
             type="button"
