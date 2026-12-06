@@ -1,6 +1,7 @@
 package com.phonestore.admin.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -168,6 +169,12 @@ public class AdminController {
     @PatchMapping("/products/{id}/active")
     public AdminProductResponse setProductActive(@PathVariable Long id, @Valid @RequestBody ActiveRequest request) {
         return adminService.setProductActive(id, request);
+    }
+
+    @PostMapping(path = "/uploads/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, String>> uploadImage(@RequestPart("image") MultipartFile image) {
+        ProductImageStorageService.StoredImage storedImage = imageStorage.store(image);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("imageUrl", storedImage.imageUrl()));
     }
 
     @PostMapping("/products/{productId}/variants")

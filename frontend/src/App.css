@@ -3873,3 +3873,45 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
     height: 390px;
   }
 }
+
+.admin-variant-image-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.admin-variant-image-cell input:not([type="file"]) {
+  flex: 1;
+  min-width: 0;
+}
+.admin-variant-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  background: #fff;
+  flex-shrink: 0;
+}
+.admin-variant-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #efb8a7;
+  border-radius: 6px;
+  background: #fff6f3;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.admin-variant-upload-btn:hover {
+  background: #ffece6;
+}
+.admin-variant-upload-btn input[type="file"] {
+  display: none;
+}

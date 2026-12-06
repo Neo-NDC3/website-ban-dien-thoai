@@ -484,6 +484,28 @@ export default function AdminPage() {
     }), 'Đã cập nhật phiên bản.')
   }
 
+  async function uploadVariantImage(event, onUploaded) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    const formData = new FormData()
+    formData.append('image', file)
+    setWorking(true)
+    setActionError('')
+    setNotice('')
+    try {
+      const { data } = await apiClient.post('/admin/uploads/images', formData)
+      if (data?.imageUrl) {
+        onUploaded(data.imageUrl)
+        setNotice('Đã tải ảnh phiên bản. Bấm Lưu / Thêm phiên bản để lưu lại.')
+      }
+    } catch (requestError) {
+      setActionError(requestError?.response?.data?.detail || requestError?.response?.data?.message || 'Không thể tải ảnh phiên bản lên.')
+    } finally {
+      setWorking(false)
+    }
+  }
+
   async function updateOrderStatus(orderId, status) {
     await mutate(() => apiClient.patch(`/admin/orders/${orderId}/status`, { status }), 'Đã cập nhật trạng thái đơn hàng.')
   }
@@ -1192,7 +1214,29 @@ export default function AdminPage() {
                           <input aria-label={variantOptionLabel} placeholder={variantOptionLabel} required value={variant.storage} onChange={(event) => updateVariant(editingProduct.id, variant.id, 'storage', event.target.value)} />
                           <input aria-label="Giá" required type="number" min="0.01" step="0.01" value={variant.price} onChange={(event) => updateVariant(editingProduct.id, variant.id, 'price', event.target.value)} />
                           <input aria-label="Tồn kho" required type="number" min="0" value={variant.stock} onChange={(event) => updateVariant(editingProduct.id, variant.id, 'stock', event.target.value)} />
-                          <input aria-label="Ảnh phiên bản" value={variant.imageUrl || ''} onChange={(event) => updateVariant(editingProduct.id, variant.id, 'imageUrl', event.target.value)} />
+                          <div className="admin-variant-image-cell">
+                            {variant.imageUrl && (
+                              <img className="admin-variant-thumb" src={variant.imageUrl} alt="" />
+                            )}
+                            <input
+                              aria-label="Ảnh phiên bản"
+                              placeholder="URL hoặc chọn ảnh"
+                              value={variant.imageUrl || ''}
+                              onChange={(event) => updateVariant(editingProduct.id, variant.id, 'imageUrl', event.target.value)}
+                            />
+                            <label className="admin-variant-upload-btn">
+                              Chọn ảnh
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg"
+                                disabled={working}
+                                onChange={(event) => uploadVariantImage(
+                                  event,
+                                  (imageUrl) => updateVariant(editingProduct.id, variant.id, 'imageUrl', imageUrl),
+                                )}
+                              />
+                            </label>
+                          </div>
                           <button type="submit" disabled={working}>Lưu</button>
                           <button className="admin-toggle" type="button" disabled={working} onClick={() => mutate(() => apiClient.patch(`/admin/variants/${variant.id}/active`, { active: !variant.active }), variant.active ? 'Đã ẩn phiên bản.' : 'Đã kích hoạt phiên bản.')}>{variant.active ? 'Đang bán' : 'Đã ẩn'}</button>
                         </form>
@@ -1204,7 +1248,6 @@ export default function AdminPage() {
                           { field: 'storage', label: variantOptionLabel, required: true },
                           { field: 'price', label: 'Giá', required: true },
                           { field: 'stock', label: 'Kho', required: true },
-                          { field: 'imageUrl', label: 'Ảnh phiên bản', required: false },
                         ].map(({ field, label, required }) => (
                           <input
                             key={field}
@@ -1221,6 +1264,35 @@ export default function AdminPage() {
                             }))}
                           />
                         ))}
+                        <div className="admin-variant-image-cell">
+                          {variantDrafts[editingProduct.id]?.imageUrl && (
+                            <img className="admin-variant-thumb" src={variantDrafts[editingProduct.id].imageUrl} alt="" />
+                          )}
+                          <input
+                            aria-label="Ảnh phiên bản"
+                            placeholder="URL hoặc chọn ảnh"
+                            value={variantDrafts[editingProduct.id]?.imageUrl ?? ''}
+                            onChange={(event) => setVariantDrafts((current) => ({
+                              ...current,
+                              [editingProduct.id]: { ...(current[editingProduct.id] || blankVariant), imageUrl: event.target.value },
+                            }))}
+                          />
+                          <label className="admin-variant-upload-btn">
+                            Chọn ảnh
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg"
+                              disabled={working}
+                              onChange={(event) => uploadVariantImage(
+                                event,
+                                (imageUrl) => setVariantDrafts((current) => ({
+                                  ...current,
+                                  [editingProduct.id]: { ...(current[editingProduct.id] || blankVariant), imageUrl },
+                                })),
+                              )}
+                            />
+                          </label>
+                        </div>
                         <button type="submit" disabled={working}>Thêm phiên bản</button>
                       </form>
                     </div>
