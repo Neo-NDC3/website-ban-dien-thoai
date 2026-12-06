@@ -1,6 +1,7 @@
 package com.phonestore.catalog.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -19,21 +20,26 @@ import com.phonestore.auth.model.AccountUser;
 import com.phonestore.auth.model.UserRole;
 import com.phonestore.auth.repository.AccountUserRepository;
 import com.phonestore.catalog.dto.CreateProductReviewRequest;
+import com.phonestore.catalog.dto.ProductReviewReplyRequest;
 import com.phonestore.catalog.dto.ProductReviewSummaryResponse;
+import com.phonestore.catalog.dto.UpdateProductReviewRequest;
 import com.phonestore.catalog.model.Brand;
 import com.phonestore.catalog.model.Category;
 import com.phonestore.catalog.model.Product;
 import com.phonestore.catalog.model.ProductReview;
+import com.phonestore.catalog.model.ProductReviewReply;
 import com.phonestore.catalog.repository.ProductRepository;
+import com.phonestore.catalog.repository.ProductReviewReplyRepository;
 import com.phonestore.catalog.repository.ProductReviewRepository;
 
 class DefaultProductReviewServiceTest {
 
     private final ProductRepository productRepository = mock(ProductRepository.class);
     private final ProductReviewRepository productReviewRepository = mock(ProductReviewRepository.class);
+    private final ProductReviewReplyRepository productReviewReplyRepository = mock(ProductReviewReplyRepository.class);
     private final AccountUserRepository accountUserRepository = mock(AccountUserRepository.class);
     private final DefaultProductReviewService service = new DefaultProductReviewService(
-            productRepository, productReviewRepository, accountUserRepository);
+            productRepository, productReviewRepository, productReviewReplyRepository, accountUserRepository);
 
     @Test
     void summarizesAverageRatingAndCountsAcrossStars() {
@@ -49,6 +55,8 @@ class DefaultProductReviewServiceTest {
         when(productRepository.findByIdAndActiveTrue(10L)).thenReturn(Optional.of(product));
         when(productReviewRepository.findByProductIdOrderByCreatedAtDesc(10L))
                 .thenReturn(List.of(review5, review4));
+        when(productReviewReplyRepository.findByReviewIdInOrderByCreatedAtAsc(List.of(101L, 102L)))
+                .thenReturn(List.of());
 
         ProductReviewSummaryResponse summary = service.getReviews(10L);
 
@@ -79,6 +87,49 @@ class DefaultProductReviewServiceTest {
         assertEquals("Nguyen Van A", response.authorName());
         assertEquals(5, response.rating());
         assertEquals("Máy đẹp", response.comment());
+    }
+
+    @Test
+    void updatesOwnReviewAndSetsUpdatedAt() {
+        Product product = createProduct(10L);
+        AccountUser owner = createUser(1L, "Owner", "owner@example.com", UserRole.CUSTOMER);
+        ProductReview review = new ProductReview(product, owner, 4, "Ổn");
+        ReflectionTestUtils.setField(review, "id", 250L);
+
+        when(productReviewRepository.findById(250L)).thenReturn(Optional.of(review));
+        when(accountUserRepository.findByEmailIgnoreCase("owner@example.com")).thenReturn(Optional.of(owner));
+        when(productReviewRepository.save(any(ProductReview.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(productReviewReplyRepository.findByReviewIdInOrderByCreatedAtAsc(List.of(250L))).thenReturn(List.of());
+
+        var response = service.updateReview(10L, 250L, "owner@example.com", new UpdateProductReviewRequest(5, "Rất tốt"));
+
+        assertEquals(5, response.rating());
+        assertEquals("Rất tốt", response.comment());
+        assertNotNull(response.updatedAt());
+    }
+
+    @Test
+    void createsReplyToReview() {
+        Product product = createProduct(10L);
+        AccountUser owner = createUser(1L, "Owner", "owner@example.com", UserRole.CUSTOMER);
+        AccountUser admin = createUser(9L, "Admin", "admin@example.com", UserRole.ADMIN);
+        ProductReview review = new ProductReview(product, owner, 5, "Tốt");
+        ReflectionTestUtils.setField(review, "id", 260L);
+
+        when(productReviewRepository.findById(260L)).thenReturn(Optional.of(review));
+        when(accountUserRepository.findByEmailIgnoreCase("admin@example.com")).thenReturn(Optional.of(admin));
+        when(productReviewReplyRepository.save(any(ProductReviewReply.class))).thenAnswer(invocation -> {
+            ProductReviewReply saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 500L);
+            return saved;
+        });
+
+        var reply = service.createReply(10L, 260L, "admin@example.com", new ProductReviewReplyRequest("  Cảm ơn bạn! "));
+
+        assertEquals(500L, reply.id());
+        assertEquals("Admin", reply.authorName());
+        assertEquals("ADMIN", reply.authorRole());
+        assertEquals("Cảm ơn bạn!", reply.comment());
     }
 
     @Test

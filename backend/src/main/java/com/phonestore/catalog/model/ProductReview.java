@@ -1,11 +1,14 @@
 package com.phonestore.catalog.model;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.hibernate.annotations.CreationTimestamp;
 
 import com.phonestore.auth.model.AccountUser;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -15,6 +18,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
 @Entity
@@ -45,6 +49,11 @@ public class ProductReview {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    private Instant updatedAt;
+
+    @OneToMany(mappedBy = "review", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProductReviewReply> replies = new ArrayList<>();
+
     protected ProductReview() {
     }
 
@@ -53,6 +62,12 @@ public class ProductReview {
         this.user = user;
         this.rating = rating;
         this.comment = comment;
+    }
+
+    public void update(int rating, String comment) {
+        this.rating = rating;
+        this.comment = comment;
+        this.updatedAt = Instant.now();
     }
 
     public Long getId() {
@@ -77,5 +92,9 @@ public class ProductReview {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

@@ -3348,3 +3348,96 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
     height: 19px;
   }
 }
+
+.review-action-btn,
+.review-save-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+.review-action-btn:hover:not(:disabled) {
+  border-color: #e8ad9d;
+  color: var(--accent);
+}
+.review-save-btn {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.review-save-btn:hover:not(:disabled) {
+  background: #d95838;
+}
+.review-save-btn:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.review-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.review-inline-form textarea {
+  width: 100%;
+  min-height: 66px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafbfc;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
+  outline-color: #e8ad9d;
+}
+.review-inline-form textarea:focus {
+  background: #fff;
+}
+.review-inline-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.review-reply-form {
+  padding-left: 16px;
+  border-left: 2px solid #f0e0da;
+}
+.review-replies-list {
+  margin: 14px 0 0;
+  padding: 12px 0 0 18px;
+  list-style: none;
+  border-left: 2px solid #eef0f4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.review-reply-item {
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #f9fafb;
+  border: 1px solid #eef0f4;
+}
+.review-avatar--sm {
+  width: 28px;
+  height: 28px;
+  font-size: 11.5px;
+}
+.review-role-badge {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff1e9;
+  color: #c74f30;
+  font-size: 9.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}

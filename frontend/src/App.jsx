@@ -1155,6 +1155,18 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
   const [submitError, setSubmitError] = useState('')
   const [submitSuccess, setSubmitSuccess] = useState('')
   const [deletingId, setDeletingId] = useState(null)
+  const [editingReviewId, setEditingReviewId] = useState(null)
+  const [editRating, setEditRating] = useState(5)
+  const [editComment, setEditComment] = useState('')
+  const [savingReviewId, setSavingReviewId] = useState(null)
+  const [replyingToReviewId, setReplyingToReviewId] = useState(null)
+  const [replyText, setReplyText] = useState('')
+  const [sendingReplyId, setSendingReplyId] = useState(null)
+  const [editingReplyId, setEditingReplyId] = useState(null)
+  const [editReplyText, setEditReplyText] = useState('')
+  const [savingReplyId, setSavingReplyId] = useState(null)
+  const [deletingReplyId, setDeletingReplyId] = useState(null)
+  const [actionError, setActionError] = useState('')
   const [reviewPage, setReviewPage] = useState(0)
 
   async function refreshReviews() {
@@ -1210,14 +1222,127 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
 
   async function handleDelete(reviewId) {
     setDeletingId(reviewId)
-    setSubmitError('')
+    setActionError('')
     try {
       await apiClient.delete(`/products/${productId}/reviews/${reviewId}`)
+      if (editingReviewId === reviewId) setEditingReviewId(null)
+      if (replyingToReviewId === reviewId) setReplyingToReviewId(null)
       await refreshReviews()
     } catch {
-      setSubmitError('Không thể xóa bình luận này.')
+      setActionError('Không thể xóa bình luận này.')
     } finally {
       setDeletingId(null)
+    }
+  }
+
+  function startEditReview(review) {
+    setEditingReviewId(review.id)
+    setEditRating(review.rating)
+    setEditComment(review.comment)
+    setActionError('')
+  }
+
+  async function handleSaveReview(event, reviewId) {
+    event.preventDefault()
+    const trimmed = editComment.trim()
+    if (editRating < 1 || editRating > 5) {
+      setActionError('Vui lòng chọn số sao từ 1 đến 5.')
+      return
+    }
+    if (!trimmed) {
+      setActionError('Vui lòng nhập nội dung bình luận.')
+      return
+    }
+    setSavingReviewId(reviewId)
+    setActionError('')
+    try {
+      await apiClient.put(`/products/${productId}/reviews/${reviewId}`, {
+        rating: editRating,
+        comment: trimmed,
+      })
+      setEditingReviewId(null)
+      await refreshReviews()
+    } catch (err) {
+      setActionError(err?.response?.data?.message || 'Không thể cập nhật bình luận.')
+    } finally {
+      setSavingReviewId(null)
+    }
+  }
+
+  function startReply(reviewId) {
+    setReplyingToReviewId((current) => current === reviewId ? null : reviewId)
+    setReplyText('')
+    setActionError('')
+  }
+
+  async function handleSendReply(event, reviewId) {
+    event.preventDefault()
+    const trimmed = replyText.trim()
+    if (!trimmed) {
+      setActionError('Vui lòng nhập nội dung phản hồi.')
+      return
+    }
+    setSendingReplyId(reviewId)
+    setActionError('')
+    try {
+      await apiClient.post(`/products/${productId}/reviews/${reviewId}/replies`, {
+        comment: trimmed,
+      })
+      setReplyingToReviewId(null)
+      setReplyText('')
+      pushNotification(user.id, {
+        title: 'Đã gửi phản hồi bình luận',
+        message: 'Phản hồi của bạn đã được đăng.',
+        type: 'message',
+        link: `/products/${productId}`,
+      })
+      await refreshReviews()
+    } catch (err) {
+      setActionError(err?.response?.data?.message || 'Không thể gửi phản hồi.')
+    } finally {
+      setSendingReplyId(null)
+    }
+  }
+
+  function startEditReply(reply) {
+    setEditingReplyId(reply.id)
+    setEditReplyText(reply.comment)
+    setActionError('')
+  }
+
+  async function handleSaveReply(event, reviewId, replyId) {
+    event.preventDefault()
+    const trimmed = editReplyText.trim()
+    if (!trimmed) {
+      setActionError('Vui lòng nhập nội dung phản hồi.')
+      return
+    }
+    setSavingReplyId(replyId)
+    setActionError('')
+    try {
+      await apiClient.put(`/products/${productId}/reviews/${reviewId}/replies/${replyId}`, {
+        comment: trimmed,
+      })
+      setEditingReplyId(null)
+      await refreshReviews()
+    } catch (err) {
+      setActionError(err?.response?.data?.message || 'Không thể cập nhật phản hồi.')
+    } finally {
+      setSavingReplyId(null)
+    }
+  }
+
+  async function handleDeleteReply(reviewId, replyId) {
+    setDeletingReplyId(replyId)
+    setActionError('')
+    try {
+      await apiClient.delete(`/products/${productId}/reviews/${reviewId}/replies/${replyId}`)
+      if (editingReplyId === replyId) setEditingReplyId(null)
+      await refreshReviews()
+    } catch {
+      setActionError('Không thể xóa phản hồi này.')
+    } finally {
+      setDeletingReplyId(null)
     }
   }
 
@@ -1324,12 +1449,17 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
         {!loading && !error && summary.reviews.length === 0 && (
           <p className="reviews-empty">Chưa có bình luận nào. Hãy là người đầu tiên đánh giá sản phẩm này!</p>
         )}
+        {actionError && <p className="reviews-feedback reviews-feedback--error" role="alert">{actionError}</p>}
         {!loading && !error && summary.reviews.length > 0 && (
           <>
             <ul className="reviews-list">
               {visibleReviews.map((review) => {
+                const canEdit = Boolean(user && user.id === review.userId)
                 const canDelete = Boolean(user && (user.id === review.userId || user.role === 'ADMIN'))
+                const isEditing = editingReviewId === review.id
+                const isReplying = replyingToReviewId === review.id
                 const initial = (review.authorName || 'K').trim().charAt(0).toUpperCase()
+                const replies = Array.isArray(review.replies) ? review.replies : []
                 return (
                   <li key={review.id} className="review-item">
                     <div className="review-item-header">
@@ -1339,11 +1469,30 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
                           <strong>{review.authorName}</strong>
                           <time dateTime={review.createdAt}>
                             {review.createdAt ? new Date(review.createdAt).toLocaleString('vi-VN') : 'Vừa xong'}
+                            {review.updatedAt ? ' · Đã chỉnh sửa' : ''}
                           </time>
                         </div>
                       </div>
                       <div className="review-item-actions">
-                        <StarRatingDisplay rating={review.rating} />
+                        {!isEditing && <StarRatingDisplay rating={review.rating} />}
+                        {user && (
+                          <button
+                            type="button"
+                            className="review-action-btn"
+                            onClick={() => startReply(review.id)}
+                          >
+                            {isReplying ? 'Đóng' : 'Trả lời'}
+                          </button>
+                        )}
+                        {canEdit && !isEditing && (
+                          <button
+                            type="button"
+                            className="review-action-btn"
+                            onClick={() => startEditReview(review)}
+                          >
+                            Sửa
+                          </button>
+                        )}
                         {canDelete && (
                           <button
                             type="button"
@@ -1356,7 +1505,143 @@ function ProductReviewsSection({ productId, summary, loading, error, onReviewsUp
                         )}
                       </div>
                     </div>
-                    <p className="review-comment">{review.comment}</p>
+
+                    {isEditing ? (
+                      <form className="review-inline-form" onSubmit={(event) => handleSaveReview(event, review.id)}>
+                        <div className="reviews-star-picker" role="radiogroup" aria-label="Chỉnh sửa số sao">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              className={`star-picker-btn${star <= editRating ? ' is-active' : ''}`}
+                              aria-label={`${star} sao`}
+                              aria-checked={editRating === star}
+                              role="radio"
+                              onClick={() => setEditRating(star)}
+                            >
+                              ★
+                            </button>
+                          ))}
+                        </div>
+                        <textarea
+                          rows={2}
+                          maxLength={1000}
+                          value={editComment}
+                          onChange={(event) => setEditComment(event.target.value)}
+                          placeholder="Cập nhật nội dung bình luận..."
+                        />
+                        <div className="review-inline-actions">
+                          <button type="button" className="review-action-btn" onClick={() => setEditingReviewId(null)}>
+                            Hủy
+                          </button>
+                          <button type="submit" className="review-save-btn" disabled={savingReviewId === review.id}>
+                            {savingReviewId === review.id ? 'Đang lưu...' : 'Lưu thay đổi'}
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <p className="review-comment">{review.comment}</p>
+                    )}
+
+                    {isReplying && (
+                      <form className="review-inline-form review-reply-form" onSubmit={(event) => handleSendReply(event, review.id)}>
+                        <textarea
+                          rows={2}
+                          maxLength={1000}
+                          value={replyText}
+                          onChange={(event) => setReplyText(event.target.value)}
+                          placeholder={`Trả lời ${review.authorName}...`}
+                        />
+                        <div className="review-inline-actions">
+                          <button type="button" className="review-action-btn" onClick={() => setReplyingToReviewId(null)}>
+                            Hủy
+                          </button>
+                          <button type="submit" className="review-save-btn" disabled={sendingReplyId === review.id}>
+                            {sendingReplyId === review.id ? 'Đang gửi...' : 'Gửi phản hồi'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {replies.length > 0 && (
+                      <ul className="review-replies-list">
+                        {replies.map((reply) => {
+                          const canEditReply = Boolean(user && user.id === reply.userId)
+                          const canDeleteReply = Boolean(user && (user.id === reply.userId || user.role === 'ADMIN'))
+                          const isEditingThisReply = editingReplyId === reply.id
+                          const replyInitial = (reply.authorName || 'K').trim().charAt(0).toUpperCase()
+                          const roleBadge = reply.authorRole === 'ADMIN'
+                            ? 'Quản trị viên'
+                            : reply.authorRole === 'EMPLOYEE'
+                              ? 'Nhân viên'
+                              : ''
+                          return (
+                            <li key={reply.id} className="review-reply-item">
+                              <div className="review-item-header">
+                                <div className="review-author">
+                                  <span className="review-avatar review-avatar--sm" aria-hidden="true">{replyInitial}</span>
+                                  <div>
+                                    <strong>
+                                      {reply.authorName}
+                                      {roleBadge && <span className="review-role-badge">{roleBadge}</span>}
+                                    </strong>
+                                    <time dateTime={reply.createdAt}>
+                                      {reply.createdAt ? new Date(reply.createdAt).toLocaleString('vi-VN') : 'Vừa xong'}
+                                      {reply.updatedAt ? ' · Đã chỉnh sửa' : ''}
+                                    </time>
+                                  </div>
+                                </div>
+                                <div className="review-item-actions">
+                                  {canEditReply && !isEditingThisReply && (
+                                    <button
+                                      type="button"
+                                      className="review-action-btn"
+                                      onClick={() => startEditReply(reply)}
+                                    >
+                                      Sửa
+                                    </button>
+                                  )}
+                                  {canDeleteReply && (
+                                    <button
+                                      type="button"
+                                      className="review-delete-btn"
+                                      disabled={deletingReplyId === reply.id}
+                                      onClick={() => handleDeleteReply(review.id, reply.id)}
+                                    >
+                                      {deletingReplyId === reply.id ? 'Đang xóa...' : 'Xóa'}
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                              {isEditingThisReply ? (
+                                <form
+                                  className="review-inline-form"
+                                  onSubmit={(event) => handleSaveReply(event, review.id, reply.id)}
+                                >
+                                  <textarea
+                                    rows={2}
+                                    maxLength={1000}
+                                    value={editReplyText}
+                                    onChange={(event) => setEditReplyText(event.target.value)}
+                                    placeholder="Cập nhật nội dung phản hồi..."
+                                  />
+                                  <div className="review-inline-actions">
+                                    <button type="button" className="review-action-btn" onClick={() => setEditingReplyId(null)}>
+                                      Hủy
+                                    </button>
+                                    <button type="submit" className="review-save-btn" disabled={savingReplyId === reply.id}>
+                                      {savingReplyId === reply.id ? 'Đang lưu...' : 'Lưu'}
+                                    </button>
+                                  </div>
+                                </form>
+                              ) : (
+                                <p className="review-comment">{reply.comment}</p>
+                              )}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    )}
                   </li>
                 )
               })}
