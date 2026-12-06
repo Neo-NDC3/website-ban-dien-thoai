@@ -1967,6 +1967,8 @@ const paymentMethodLabels = {
   BANK_TRANSFER: 'Chuyển khoản',
 }
 
+const ORDERS_PER_PAGE = 2
+
 function OrderHistoryPage() {
   const { user } = useAuth()
   const [orders, setOrders] = useState([])
@@ -1975,6 +1977,7 @@ function OrderHistoryPage() {
   const [notice, setNotice] = useState('')
   const [cancellingOrderId, setCancellingOrderId] = useState(null)
   const [confirmingDeliveryOrderId, setConfirmingDeliveryOrderId] = useState(null)
+  const [orderPage, setOrderPage] = useState(0)
 
   useEffect(() => {
     if (!user || user.role !== 'CUSTOMER') return undefined
@@ -2051,6 +2054,19 @@ function OrderHistoryPage() {
     )
   }
 
+  const totalOrderPages = Math.max(1, Math.ceil(orders.length / ORDERS_PER_PAGE))
+  const safeOrderPage = Math.min(orderPage, totalOrderPages - 1)
+  const visibleOrders = orders.slice(
+    safeOrderPage * ORDERS_PER_PAGE,
+    (safeOrderPage + 1) * ORDERS_PER_PAGE,
+  )
+  const orderPageItems = buildPaginationItems(safeOrderPage, totalOrderPages)
+
+  function goToOrderPage(nextPage) {
+    setOrderPage(nextPage)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   return (
     <section className="orders-page">
       <p className="eyebrow">TÀI KHOẢN CỦA BẠN</p>
@@ -2065,7 +2081,7 @@ function OrderHistoryPage() {
         </div>
       )}
       <div className="orders-list">
-        {orders.map((order) => {
+        {visibleOrders.map((order) => {
           const itemSubtotal = order.items.reduce((total, item) => total + item.lineTotal, 0)
           return (
             <article className="order-card" key={order.id}>
@@ -2171,6 +2187,43 @@ function OrderHistoryPage() {
           )
         })}
       </div>
+      {!loading && !error && orders.length > 0 && totalOrderPages >= 1 && (
+        <nav className="pagination" aria-label="Phân trang lịch sử đơn hàng">
+          <button
+            type="button"
+            className="pagination-nav"
+            disabled={safeOrderPage === 0}
+            onClick={() => goToOrderPage(safeOrderPage - 1)}
+          >
+            Trước
+          </button>
+          <div className="pagination-pages">
+            {orderPageItems.map((item, index) => (
+              item === 'ellipsis' ? (
+                <span key={`order-ellipsis-${index}`} className="pagination-ellipsis" aria-hidden="true">…</span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  className={`pagination-page${item === safeOrderPage ? ' is-active' : ''}`}
+                  aria-current={item === safeOrderPage ? 'page' : undefined}
+                  onClick={() => goToOrderPage(item)}
+                >
+                  {item + 1}
+                </button>
+              )
+            ))}
+          </div>
+          <button
+            type="button"
+            className="pagination-nav"
+            disabled={safeOrderPage >= totalOrderPages - 1}
+            onClick={() => goToOrderPage(safeOrderPage + 1)}
+          >
+            Sau
+          </button>
+        </nav>
+      )}
     </section>
   )
 }
