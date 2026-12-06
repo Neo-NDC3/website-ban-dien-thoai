@@ -818,6 +818,14 @@ function ProductDetailPage() {
   const [addedToCart, setAddedToCart] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const [relatedProducts, setRelatedProducts] = useState([])
+  const [reviewSummary, setReviewSummary] = useState({
+    averageRating: 0,
+    totalReviews: 0,
+    ratingCounts: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+    reviews: [],
+  })
+  const [loadedReviewsProductId, setLoadedReviewsProductId] = useState(null)
+  const [reviewsError, setReviewsError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -832,6 +840,29 @@ function ProductDetailPage() {
       })
       .catch(() => {
         if (!controller.signal.aborted) setError('Không tải được thông tin sản phẩm.')
+      })
+
+    return () => controller.abort()
+  }, [id])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiClient.get(`/products/${id}/reviews`, { signal: controller.signal })
+      .then(({ data }) => {
+        setReviewSummary({
+          averageRating: Number(data?.averageRating || 0),
+          totalReviews: Number(data?.totalReviews || 0),
+          ratingCounts: data?.ratingCounts || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+          reviews: Array.isArray(data?.reviews) ? data.reviews : [],
+        })
+        setLoadedReviewsProductId(id)
+        setReviewsError('')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setReviewsError('Không tải được đánh giá sản phẩm.')
+          setLoadedReviewsProductId(id)
+        }
       })
 
     return () => controller.abort()
@@ -870,6 +901,7 @@ function ProductDetailPage() {
     ? Math.max(0, Math.min(99 - cartQuantity, selectedVariant.stock - cartQuantity))
     : 0
   const loading = loadedProductId !== id && !error
+  const reviewsLoading = loadedReviewsProductId !== id && !reviewsError
 
   if (loading) return <p className="catalog-message detail-message">Đang tải sản phẩm...</p>
   if (error || !product) {
@@ -912,6 +944,14 @@ function ProductDetailPage() {
             <span className="detail-category-label">{product.category.name}</span>
           </div>
           <h1>{product.name}</h1>
+          <a className="detail-rating-anchor" href="#product-reviews">
+            <StarRatingDisplay rating={reviewSummary.averageRating} />
+            <span>
+              {reviewSummary.totalReviews > 0
+                ? `${reviewSummary.averageRating.toFixed(1)} · ${reviewSummary.totalReviews} đánh giá`
+                : 'Chưa có đánh giá'}
+            </span>
+          </a>
           {product.model && <p className="detail-model">Model: {product.model}</p>}
           <div className={`detail-stock-badge${selectedVariant?.stock > 0 ? '' : ' detail-stock-badge--empty'}`}>
             <span aria-hidden="true" />
@@ -1057,6 +1097,14 @@ function ProductDetailPage() {
         </div>
       </section>
 
+      <ProductReviewsSection
+        productId={product.id}
+        summary={reviewSummary}
+        loading={reviewsLoading}
+        error={reviewsError}
+        onReviewsUpdated={setReviewSummary}
+      />
+
       {relatedProducts.length > 0 && (
         <section className="detail-related-section" aria-label="Sản phẩm tương tự">
           <div className="detail-related-header">
@@ -1068,6 +1116,226 @@ function ProductDetailPage() {
           </div>
         </section>
       )}
+    </section>
+  )
+}
+
+const RATING_LABELS = {
+  1: 'Chưa hài lòng',
+  2: 'Tạm được',
+  3: 'Bình thường',
+  4: 'Hài lòng',
+  5: 'Rất hài lòng',
+}
+
+function StarRatingDisplay({ rating, size = 'sm' }) {
+  const rounded = Math.round(Number(rating || 0))
+  return (
+    <span className={`star-display star-display--${size}`} aria-label={`${Number(rating || 0).toFixed(1)} trên 5 sao`}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <span key={star} className={star <= rounded ? 'is-filled' : ''} aria-hidden="true">★</span>
+      ))}
+    </span>
+  )
+}
+
+function ProductReviewsSection({ productId, summary, loading, error, onReviewsUpdated }) {
+  const { user } = useAuth()
+  const [selectedRating, setSelectedRating] = useState(5)
+  const [hoveredRating, setHoveredRating] = useState(0)
+  const [comment, setComment] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [submitSuccess, setSubmitSuccess] = useState('')
+  const [deletingId, setDeletingId] = useState(null)
+
+  async function refreshReviews() {
+    const { data } = await apiClient.get(`/products/${productId}/reviews`)
+    onReviewsUpdated({
+      averageRating: Number(data?.averageRating || 0),
+      totalReviews: Number(data?.totalReviews || 0),
+      ratingCounts: data?.ratingCounts || { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
+      reviews: Array.isArray(data?.reviews) ? data.reviews : [],
+    })
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    const trimmed = comment.trim()
+    if (!trimmed) {
+      setSubmitError('Vui lòng nhập nội dung bình luận.')
+      setSubmitSuccess('')
+      return
+    }
+
+    setSubmitting(true)
+    setSubmitError('')
+    setSubmitSuccess('')
+    try {
+      await apiClient.post(`/products/${productId}/reviews`, {
+        rating: selectedRating,
+        comment: trimmed,
+      })
+      setComment('')
+      setSelectedRating(5)
+      setSubmitSuccess('Cảm ơn bạn! Đánh giá của bạn đã được đăng.')
+      await refreshReviews()
+    } catch (err) {
+      const apiMessage = err?.response?.data?.message
+      setSubmitError(apiMessage || 'Không thể gửi đánh giá. Vui lòng thử lại.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleDelete(reviewId) {
+    setDeletingId(reviewId)
+    setSubmitError('')
+    try {
+      await apiClient.delete(`/products/${productId}/reviews/${reviewId}`)
+      await refreshReviews()
+    } catch {
+      setSubmitError('Không thể xóa bình luận này.')
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  const activeDisplayRating = hoveredRating || selectedRating
+  const total = summary.totalReviews || 0
+
+  return (
+    <section id="product-reviews" className="detail-reviews-section" aria-labelledby="product-reviews-title">
+      <div className="detail-section-heading">
+        <p className="eyebrow">ĐÁNH GIÁ &amp; BÌNH LUẬN</p>
+        <h2 id="product-reviews-title">Nhận xét từ khách hàng</h2>
+      </div>
+
+      <div className="reviews-overview-grid">
+        <article className="reviews-summary-card">
+          <div className="reviews-score-block">
+            <strong className="reviews-average">{total > 0 ? summary.averageRating.toFixed(1) : '0.0'}</strong>
+            <span className="reviews-out-of">/ 5</span>
+            <StarRatingDisplay rating={summary.averageRating} size="lg" />
+            <p>{total > 0 ? `${total} lượt đánh giá` : 'Chưa có đánh giá nào'}</p>
+          </div>
+          <div className="reviews-breakdown">
+            {[5, 4, 3, 2, 1].map((star) => {
+              const count = Number(summary.ratingCounts?.[star] || 0)
+              const percent = total > 0 ? Math.round((count / total) * 100) : 0
+              return (
+                <div key={star} className="reviews-bar-row">
+                  <span className="reviews-bar-label">{star} ★</span>
+                  <div className="reviews-bar-track" aria-hidden="true">
+                    <div className="reviews-bar-fill" style={{ width: `${percent}%` }} />
+                  </div>
+                  <span className="reviews-bar-count">{count}</span>
+                </div>
+              )
+            })}
+          </div>
+        </article>
+
+        <article className="reviews-form-card">
+          <h3>Viết đánh giá của bạn</h3>
+          {user ? (
+            <form className="reviews-form" onSubmit={handleSubmit}>
+              <div className="reviews-star-picker-row">
+                <span className="reviews-picker-label">Chọn số sao:</span>
+                <div className="reviews-star-picker" role="radiogroup" aria-label="Chọn số sao đánh giá">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      className={`star-picker-btn${star <= activeDisplayRating ? ' is-active' : ''}`}
+                      aria-label={`${star} sao`}
+                      aria-checked={selectedRating === star}
+                      role="radio"
+                      onMouseEnter={() => setHoveredRating(star)}
+                      onMouseLeave={() => setHoveredRating(0)}
+                      onClick={() => setSelectedRating(star)}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+                <span className="reviews-picker-text">{RATING_LABELS[activeDisplayRating]}</span>
+              </div>
+
+              <label className="reviews-textarea-label">
+                <span>Nhận xét sản phẩm</span>
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  placeholder="Chia sẻ trải nghiệm thực tế của bạn về thiết kế, hiệu năng, pin..."
+                />
+              </label>
+
+              {submitError && <p className="reviews-feedback reviews-feedback--error" role="alert">{submitError}</p>}
+              {submitSuccess && <p className="reviews-feedback reviews-feedback--success" role="status">{submitSuccess}</p>}
+
+              <div className="reviews-form-footer">
+                <span className="reviews-char-count">{comment.trim().length}/1000</span>
+                <button className="primary-button" type="submit" disabled={submitting}>
+                  {submitting ? 'Đang gửi...' : 'Gửi đánh giá'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="reviews-login-prompt">
+              <p>Đăng nhập để chia sẻ cảm nhận và chấm điểm sao cho sản phẩm này.</p>
+              <NavLink className="primary-button" to="/login">Đăng nhập để đánh giá</NavLink>
+            </div>
+          )}
+        </article>
+      </div>
+
+      <div className="reviews-list-wrap">
+        {loading && <p className="catalog-message">Đang tải bình luận...</p>}
+        {!loading && error && <p className="catalog-message catalog-message--error" role="alert">{error}</p>}
+        {!loading && !error && summary.reviews.length === 0 && (
+          <p className="reviews-empty">Chưa có bình luận nào. Hãy là người đầu tiên đánh giá sản phẩm này!</p>
+        )}
+        {!loading && !error && summary.reviews.length > 0 && (
+          <ul className="reviews-list">
+            {summary.reviews.map((review) => {
+              const canDelete = Boolean(user && (user.id === review.userId || user.role === 'ADMIN'))
+              const initial = (review.authorName || 'K').trim().charAt(0).toUpperCase()
+              return (
+                <li key={review.id} className="review-item">
+                  <div className="review-item-header">
+                    <div className="review-author">
+                      <span className="review-avatar" aria-hidden="true">{initial}</span>
+                      <div>
+                        <strong>{review.authorName}</strong>
+                        <time dateTime={review.createdAt}>
+                          {review.createdAt ? new Date(review.createdAt).toLocaleString('vi-VN') : 'Vừa xong'}
+                        </time>
+                      </div>
+                    </div>
+                    <div className="review-item-actions">
+                      <StarRatingDisplay rating={review.rating} />
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className="review-delete-btn"
+                          disabled={deletingId === review.id}
+                          onClick={() => handleDelete(review.id)}
+                        >
+                          {deletingId === review.id ? 'Đang xóa...' : 'Xóa'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="review-comment">{review.comment}</p>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
     </section>
   )
 }
