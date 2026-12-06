@@ -3441,3 +3441,124 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   font-weight: 700;
   vertical-align: middle;
 }
+
+.review-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.review-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #6b7280;
+  font-size: 16px;
+}
+.review-body {
+  flex: 1;
+  min-width: 0;
+}
+.review-bubble {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f5f6f8;
+  border: 1px solid #eceef2;
+}
+.review-bubble--reply {
+  background: #f9fafb;
+}
+.review-bubble-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f0c29e;
+}
+.review-author-inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-author-name {
+  color: #e07a32;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.review-role-badge {
+  margin-left: 0;
+  padding: 2px 8px;
+  border: 1px solid #59b3a2;
+  background: #f3fbf9;
+  color: #2c8a7a;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.review-bubble .review-comment {
+  margin: 9px 0 0;
+  color: #2d3138;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.review-footer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  padding-left: 6px;
+}
+.review-meta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #3b82c4;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.review-meta-btn:hover {
+  text-decoration: underline;
+}
+.review-meta-btn.is-liked {
+  color: #1d64a6;
+  font-weight: 700;
+}
+.review-relative-time {
+  color: #9ca3af;
+  font-size: 11.5px;
+}
+.review-replies-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  border-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.review-reply-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.review-avatar--sm {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
