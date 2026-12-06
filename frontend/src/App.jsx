@@ -12,6 +12,7 @@ import PromotionsPage from './promotions/PromotionsPage'
 import { readSavedPromotionCodes } from './promotions/promotionStorage'
 import NotificationBell from './notifications/NotificationBell'
 import { notifyNotificationsChanged } from './notifications/notificationStore'
+import SupportChatWidget from './support/SupportChatWidget'
 import { formatPrice } from './utils/formatPrice'
 import './App.css'
 
@@ -185,6 +186,7 @@ function StoreLayout({ apiStatus }) {
           </div>
         </div>
       </footer>
+      <SupportChatWidget key={user?.id || 'guest'} />
       <BackToTopButton />
     </div>
   )
