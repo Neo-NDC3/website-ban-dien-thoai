@@ -21,6 +21,7 @@ import com.phonestore.catalog.model.ProductVariant;
 import com.phonestore.catalog.repository.BrandRepository;
 import com.phonestore.catalog.repository.CategoryRepository;
 import com.phonestore.catalog.repository.ProductRepository;
+import com.phonestore.catalog.repository.ProductReviewRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -40,9 +41,13 @@ class DefaultProductCatalogServiceTest {
     @Mock
     private CategoryRepository categoryRepository;
 
+    @Mock
+    private ProductReviewRepository productReviewRepository;
+
     @Test
     void rejectsInvertedPriceRangeBeforeQueryingRepository() {
-        var service = new DefaultProductCatalogService(productRepository, brandRepository, categoryRepository);
+        var service = new DefaultProductCatalogService(
+                productRepository, brandRepository, categoryRepository, productReviewRepository);
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
@@ -55,7 +60,8 @@ class DefaultProductCatalogServiceTest {
 
     @Test
     void rejectsUnsupportedSortBeforeQueryingRepository() {
-        var service = new DefaultProductCatalogService(productRepository, brandRepository, categoryRepository);
+        var service = new DefaultProductCatalogService(
+                productRepository, brandRepository, categoryRepository, productReviewRepository);
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
@@ -79,7 +85,8 @@ class DefaultProductCatalogServiceTest {
                 org.mockito.ArgumentMatchers.<Specification<Product>>any(),
                 any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(0, 12), 1));
-        var service = new DefaultProductCatalogService(productRepository, brandRepository, categoryRepository);
+        var service = new DefaultProductCatalogService(
+                productRepository, brandRepository, categoryRepository, productReviewRepository);
 
         var result = service.getProducts(
                 null, null, null, ProductType.ACCESSORY,

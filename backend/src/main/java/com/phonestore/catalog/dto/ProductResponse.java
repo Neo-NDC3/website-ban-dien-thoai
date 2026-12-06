@@ -16,5 +16,7 @@ public record ProductResponse(
         BrandResponse brand,
         CategoryResponse category,
         BigDecimal startingPrice,
-        List<ProductVariantResponse> variants) {
+        List<ProductVariantResponse> variants,
+        double averageRating,
+        long reviewCount) {
 }

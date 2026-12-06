@@ -473,6 +473,15 @@ function ProductCard({ product }) {
           {product.brand.name}{product.model ? ` · ${product.model}` : ''}
         </p>
 
+        <div className="product-card-rating">
+          <StarRatingDisplay rating={product.averageRating || 0} />
+          <span>
+            {Number(product.reviewCount || 0) > 0
+              ? `${Number(product.averageRating).toFixed(1)} (${product.reviewCount})`
+              : 'Chưa có đánh giá'}
+          </span>
+        </div>
+
         <div className="product-card-price-row">
           <strong>{formatPrice(product.startingPrice)}</strong>
         </div>

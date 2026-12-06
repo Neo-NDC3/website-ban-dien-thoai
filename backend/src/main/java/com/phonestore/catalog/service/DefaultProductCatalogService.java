@@ -2,7 +2,10 @@ package com.phonestore.catalog.service;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,6 +26,7 @@ import com.phonestore.catalog.model.ProductVariant;
 import com.phonestore.catalog.repository.BrandRepository;
 import com.phonestore.catalog.repository.CategoryRepository;
 import com.phonestore.catalog.repository.ProductRepository;
+import com.phonestore.catalog.repository.ProductReviewRepository;
 import com.phonestore.catalog.repository.ProductSpecifications;
 
 @Service
@@ -32,14 +36,17 @@ public class DefaultProductCatalogService implements ProductCatalogService {
     private final ProductRepository productRepository;
     private final BrandRepository brandRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductReviewRepository productReviewRepository;
 
     public DefaultProductCatalogService(
             ProductRepository productRepository,
             BrandRepository brandRepository,
-            CategoryRepository categoryRepository) {
+            CategoryRepository categoryRepository,
+            ProductReviewRepository productReviewRepository) {
         this.productRepository = productRepository;
         this.brandRepository = brandRepository;
         this.categoryRepository = categoryRepository;
+        this.productReviewRepository = productReviewRepository;
     }
 
     @Override
@@ -61,8 +68,9 @@ public class DefaultProductCatalogService implements ProductCatalogService {
                 ProductSpecifications.search(
                         keyword, brandId, categoryId, productType, minPrice, maxPrice, validateSort(sort)),
                 PageRequest.of(page, size));
+        Map<Long, RatingSummary> ratingSummaries = loadRatingSummaries(result.getContent());
         List<ProductResponse> products = result.getContent().stream()
-                .map(product -> toResponse(product, minPrice, maxPrice))
+                .map(product -> toResponse(product, minPrice, maxPrice, ratingSummaries.get(product.getId())))
                 .toList();
 
         return new PageResponse<>(
@@ -77,7 +85,8 @@ public class DefaultProductCatalogService implements ProductCatalogService {
     public ProductResponse getProduct(Long id) {
         Product product = productRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
-        return toResponse(product, null, null);
+        Map<Long, RatingSummary> ratingSummaries = loadRatingSummaries(List.of(product));
+        return toResponse(product, null, null, ratingSummaries.get(product.getId()));
     }
 
     @Override
@@ -95,7 +104,11 @@ public class DefaultProductCatalogService implements ProductCatalogService {
                 .toList();
     }
 
-    private ProductResponse toResponse(Product product, BigDecimal minPrice, BigDecimal maxPrice) {
+    private ProductResponse toResponse(
+            Product product,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            RatingSummary ratingSummary) {
         List<ProductVariantResponse> variants = product.getVariants().stream()
                 .filter(ProductVariant::isActive)
                 .sorted(Comparator.comparing(ProductVariant::getStorage).thenComparing(ProductVariant::getColor))
@@ -124,7 +137,31 @@ public class DefaultProductCatalogService implements ProductCatalogService {
                         product.getCategory().getSlug(),
                         product.getCategory().getDescription()),
                 startingPrice,
-                variants);
+                variants,
+                ratingSummary == null ? 0.0 : ratingSummary.averageRating(),
+                ratingSummary == null ? 0L : ratingSummary.reviewCount());
+    }
+
+    private Map<Long, RatingSummary> loadRatingSummaries(List<Product> products) {
+        List<Long> productIds = products.stream()
+                .map(Product::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (productIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, RatingSummary> summaries = new HashMap<>();
+        for (Object[] row : productReviewRepository.summarizeByProductIds(productIds)) {
+            Long productId = ((Number) row[0]).longValue();
+            double avg = row[1] == null ? 0.0 : Math.round(((Number) row[1]).doubleValue() * 10.0) / 10.0;
+            long count = row[2] == null ? 0L : ((Number) row[2]).longValue();
+            summaries.put(productId, new RatingSummary(avg, count));
+        }
+        return summaries;
+    }
+
+    private record RatingSummary(double averageRating, long reviewCount) {
     }
 
     private ProductVariantResponse toVariantResponse(ProductVariant variant) {
