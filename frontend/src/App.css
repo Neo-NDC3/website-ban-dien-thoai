@@ -3926,13 +3926,14 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   padding-top: 16px;
 }
 .admin-dashboard-rankings .admin-customer-table tbody td {
-  height: 54px;
+  height: 70px;
 }
 .admin-spending-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 210px;
   align-items: start;
   gap: 12px;
+  min-height: 60px;
 }
 .admin-spending-search {
   display: flex;
