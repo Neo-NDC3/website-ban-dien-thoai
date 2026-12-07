@@ -80,37 +80,6 @@ function formatPromotionDate(value) {
   return new Date(`${value}T00:00:00`).toLocaleDateString('vi-VN')
 }
 
-function readRecentSearches(storageKey) {
-  try {
-    const raw = window.localStorage.getItem(storageKey)
-    const parsed = raw ? JSON.parse(raw) : []
-    return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string' && item.trim()) : []
-  } catch {
-    return []
-  }
-}
-
-function writeRecentSearch(storageKey, value) {
-  const trimmed = value.trim()
-  if (!trimmed) return readRecentSearches(storageKey)
-  const next = [trimmed, ...readRecentSearches(storageKey).filter((item) => item.toLowerCase() !== trimmed.toLowerCase())].slice(0, 5)
-  try {
-    window.localStorage.setItem(storageKey, JSON.stringify(next))
-  } catch {
-    // Ignore storage quota errors
-  }
-  return next
-}
-
-function clearRecentSearches(storageKey) {
-  try {
-    window.localStorage.removeItem(storageKey)
-  } catch {
-    // Ignore storage errors
-  }
-  return []
-}
-
 function toSlug(value) {
   return value
     .normalize('NFD')
@@ -2165,48 +2134,9 @@ export default function AdminPage() {
   )
 }
 
-function AdminSearchBox({ storageKey, label, placeholder, value, onChange, suggestions, suggestionTitle }) {
-  const [open, setOpen] = useState(false)
-  const [recentSearches, setRecentSearches] = useState(() => readRecentSearches(storageKey))
-  const containerRef = useRef(null)
-
-  useEffect(() => {
-    function handleOutsideClick(event) {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleOutsideClick)
-    return () => document.removeEventListener('mousedown', handleOutsideClick)
-  }, [])
-
-  const keyword = value.trim().toLowerCase()
-  const filteredRecent = recentSearches.filter((item) => !keyword || item.toLowerCase().includes(keyword))
-  const filteredSuggestions = suggestions
-    .filter((item) => !keyword
-      || item.label.toLowerCase().includes(keyword)
-      || item.meta.toLowerCase().includes(keyword))
-    .slice(0, 5)
-
-  function pickValue(nextValue) {
-    onChange(nextValue)
-    setRecentSearches(writeRecentSearch(storageKey, nextValue))
-    setOpen(false)
-  }
-
-  function handleKeyDown(event) {
-    if (event.key === 'Enter' && value.trim()) {
-      setRecentSearches(writeRecentSearch(storageKey, value))
-      setOpen(false)
-    } else if (event.key === 'Escape') {
-      setOpen(false)
-    }
-  }
-
-  const showDropdown = open && (filteredRecent.length > 0 || filteredSuggestions.length > 0)
-
+function AdminSearchBox({ label, placeholder, value, onChange }) {
   return (
-    <div className="admin-search-box" ref={containerRef}>
+    <div className="admin-search-box">
       <svg className="admin-search-icon" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="10.8" cy="10.8" r="6.3" />
         <path d="m15.4 15.4 4.2 4.2" />
@@ -2216,77 +2146,17 @@ function AdminSearchBox({ storageKey, label, placeholder, value, onChange, sugge
         aria-label={label}
         placeholder={placeholder}
         value={value}
-        onFocus={() => setOpen(true)}
-        onKeyDown={handleKeyDown}
-        onChange={(event) => {
-          onChange(event.target.value)
-          setOpen(true)
-        }}
+        onChange={(event) => onChange(event.target.value)}
       />
       {value && (
         <button
           type="button"
           className="admin-search-clear"
           aria-label="Xóa từ khóa"
-          onClick={() => {
-            onChange('')
-            setOpen(true)
-          }}
+          onClick={() => onChange('')}
         >
           ×
         </button>
-      )}
-      {showDropdown && (
-        <div className="admin-search-dropdown" role="listbox" aria-label={suggestionTitle}>
-          {filteredRecent.length > 0 && (
-            <div className="admin-search-group">
-              <div className="admin-search-group-header">
-                <span>Tìm kiếm gần đây</span>
-                <button
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => setRecentSearches(clearRecentSearches(storageKey))}
-                >
-                  Xóa lịch sử
-                </button>
-              </div>
-              <div className="admin-search-chips">
-                {filteredRecent.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    className="admin-search-chip"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => pickValue(item)}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {filteredSuggestions.length > 0 && (
-            <div className="admin-search-group">
-              <div className="admin-search-group-header">
-                <span>{suggestionTitle}</span>
-              </div>
-              <ul className="admin-search-suggestions">
-                {filteredSuggestions.map((item, index) => (
-                  <li key={`${item.value}-${index}`}>
-                    <button
-                      type="button"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => pickValue(item.value)}
-                    >
-                      <strong>{item.label}</strong>
-                      <span>{item.meta}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
       )}
     </div>
   )
