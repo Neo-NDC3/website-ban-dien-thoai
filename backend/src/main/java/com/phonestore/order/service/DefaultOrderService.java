@@ -222,8 +222,8 @@ public class DefaultOrderService implements OrderService {
             if (customer != null) {
                 notificationService.notifyUser(
                         customer,
-                        "Đặt hàng & thanh toán thành công",
-                        "Đơn " + savedOrder.getOrderNumber() + " đã được ghi nhận.",
+                        "Đặt hàng thành công",
+                        "Đơn " + savedOrder.getOrderNumber() + " đã được ghi nhận và đang chờ xác nhận.",
                         "payment",
                         "/orders");
             }
