@@ -158,6 +158,8 @@ export default function AdminPage() {
   const [orderQuery, setOrderQuery] = useState('')
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL')
   const [orderChannelFilter, setOrderChannelFilter] = useState('ALL')
+  const [orderProductTypeFilter, setOrderProductTypeFilter] = useState('ALL')
+  const [orderBrandFilter, setOrderBrandFilter] = useState('ALL')
   const [customerSpendingQuery, setCustomerSpendingQuery] = useState('')
   const [customerSpendingPage, setCustomerSpendingPage] = useState(0)
   const [productSalesQuery, setProductSalesQuery] = useState('')
@@ -556,13 +558,38 @@ export default function AdminPage() {
     return matchesProduct || matchesVariant
   })
 
+  const productMetaByName = new Map(
+    products.map((product) => [
+      String(product.name || '').toLocaleLowerCase(),
+      { productType: product.productType || 'PHONE', brandName: product.brandName || '' },
+    ]),
+  )
+
   const normalizedOrderQuery = orderQuery.trim().toLowerCase()
   const filteredOrders = orders.filter((order) => {
     if (orderStatusFilter !== 'ALL' && order.status !== orderStatusFilter) return false
     if (orderChannelFilter !== 'ALL' && order.channel !== orderChannelFilter) return false
+    if (orderProductTypeFilter !== 'ALL') {
+      const hasType = (order.items || []).some(
+        (item) => productMetaByName.get(String(item.productName || '').toLocaleLowerCase())?.productType === orderProductTypeFilter,
+      )
+      if (!hasType) return false
+    }
+    if (orderBrandFilter !== 'ALL') {
+      const targetBrand = orderBrandFilter.toLocaleLowerCase()
+      const hasBrand = (order.items || []).some((item) => {
+        const meta = productMetaByName.get(String(item.productName || '').toLocaleLowerCase())
+        return (meta?.brandName || '').toLocaleLowerCase() === targetBrand
+          || String(item.productName || '').toLocaleLowerCase().includes(targetBrand)
+      })
+      if (!hasBrand) return false
+    }
     if (!normalizedOrderQuery) return true
-    return [order.orderNumber, order.recipientName, order.phone, order.createdByEmployeeName]
+    const matchesHeader = [order.orderNumber, order.recipientName, order.phone, order.createdByEmployeeName]
       .some((field) => field?.toLowerCase().includes(normalizedOrderQuery))
+    if (matchesHeader) return true
+    return (order.items || []).some((item) =>
+      String(item.productName || '').toLowerCase().includes(normalizedOrderQuery))
   })
 
   const normalizedUserQuery = userQuery.trim().toLowerCase()
@@ -1529,8 +1556,8 @@ export default function AdminPage() {
           <div className="admin-toolbar">
             <AdminSearchBox
               storageKey="phonestore.admin.search.orders"
-              label="Tìm đơn hàng theo mã, tên khách hoặc SĐT"
-              placeholder="Tìm mã đơn, tên khách, SĐT hoặc nhân viên..."
+              label="Tìm đơn hàng theo mã, tên khách, SĐT hoặc sản phẩm"
+              placeholder="Tìm mã đơn, tên khách, SĐT, tên sản phẩm..."
               value={orderQuery}
               onChange={setOrderQuery}
               suggestions={orderSearchSuggestions}
@@ -1553,7 +1580,24 @@ export default function AdminPage() {
               <option value="ONLINE">Đơn online</option>
               <option value="COUNTER">Bán tại quầy</option>
             </select>
-            {(orderQuery || orderStatusFilter !== 'ALL' || orderChannelFilter !== 'ALL') && (
+            <select
+              aria-label="Lọc loại sản phẩm trong đơn"
+              value={orderProductTypeFilter}
+              onChange={(event) => setOrderProductTypeFilter(event.target.value)}
+            >
+              <option value="ALL">Tất cả loại SP</option>
+              <option value="PHONE">Điện thoại</option>
+              <option value="ACCESSORY">Phụ kiện</option>
+            </select>
+            <select
+              aria-label="Lọc thương hiệu sản phẩm trong đơn"
+              value={orderBrandFilter}
+              onChange={(event) => setOrderBrandFilter(event.target.value)}
+            >
+              <option value="ALL">Tất cả thương hiệu</option>
+              {brands.map((brand) => <option key={brand.id} value={brand.name}>{brand.name}</option>)}
+            </select>
+            {(orderQuery || orderStatusFilter !== 'ALL' || orderChannelFilter !== 'ALL' || orderProductTypeFilter !== 'ALL' || orderBrandFilter !== 'ALL') && (
               <button
                 type="button"
                 className="admin-toolbar-reset"
@@ -1561,6 +1605,8 @@ export default function AdminPage() {
                   setOrderQuery('')
                   setOrderStatusFilter('ALL')
                   setOrderChannelFilter('ALL')
+                  setOrderProductTypeFilter('ALL')
+                  setOrderBrandFilter('ALL')
                 }}
               >
                 Xóa lọc
