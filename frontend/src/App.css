@@ -4130,8 +4130,9 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   grid-template-columns: 1fr;
 }
 .admin-catalog-top-grid .admin-taxonomy-table-wrap {
-  max-height: none;
-  overflow: visible;
+  max-height: 290px;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 .admin-catalog-top-grid .admin-taxonomy-table {
   min-width: 0;
@@ -4139,7 +4140,9 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   font-size: 11.5px;
 }
 .admin-catalog-top-grid .admin-taxonomy-table thead th {
-  position: static;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: 8px 6px;
   font-size: 9.5px;
   white-space: normal;
@@ -4155,11 +4158,31 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   font-size: 11.5px;
 }
 .admin-catalog-top-grid .admin-taxonomy-inline-actions {
-  gap: 4px;
+  gap: 5px;
 }
 .admin-catalog-top-grid .admin-taxonomy-inline-actions button {
-  padding: 5px 8px;
+  padding: 5px 9px;
   font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.admin-catalog-top-grid .admin-taxonomy-inline-actions button[type="submit"] {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #fff;
+}
+.admin-catalog-top-grid .admin-taxonomy-inline-actions button[type="submit"]:hover:not(:disabled) {
+  background: #d95838;
+  border-color: #d95838;
+}
+.admin-catalog-top-grid .admin-taxonomy-inline-actions .admin-taxonomy-toggle {
+  background: #fff;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+.admin-catalog-top-grid .admin-taxonomy-inline-actions .admin-taxonomy-toggle:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fca5a5;
 }
 .admin-catalog-top-grid .admin-taxonomy-state {
   font-size: 10.5px;
