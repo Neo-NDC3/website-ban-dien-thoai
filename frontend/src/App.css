@@ -4114,12 +4114,13 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
 
 .admin-catalog-top-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(430px, 1.15fr) minmax(0, 1.85fr);
   gap: 20px;
   align-items: stretch;
 }
 .admin-catalog-top-grid > .admin-panel {
   min-width: 0;
+  padding: 20px;
 }
 .admin-catalog-top-grid .admin-panel-heading {
   flex-wrap: wrap;
