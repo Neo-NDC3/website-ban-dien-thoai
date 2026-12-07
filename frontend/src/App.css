@@ -3916,18 +3916,34 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   display: none;
 }
 
-.admin-spending-heading {
+.admin-dashboard-rankings > .admin-panel {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
+  height: 100%;
+}
+.admin-dashboard-rankings > .admin-panel .reviews-pagination {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.admin-dashboard-rankings .admin-customer-table tbody td {
+  height: 54px;
+}
+.admin-spending-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  align-items: start;
   gap: 12px;
-  flex-wrap: wrap;
 }
 .admin-spending-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(100%, 260px);
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .admin-spending-heading {
+    grid-template-columns: 1fr;
+  }
 }
 .admin-spending-search input {
   flex: 1;
