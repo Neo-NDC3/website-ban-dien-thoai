@@ -11,6 +11,10 @@ const apiClient = axios.create({
 })
 
 apiClient.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type']
+  }
+
   if (config.headers.Authorization === null) return config
 
   const savedSession = localStorage.getItem(sessionStorageKey)
