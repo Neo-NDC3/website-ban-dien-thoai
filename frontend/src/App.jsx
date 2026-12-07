@@ -2395,7 +2395,6 @@ function OrderHistoryPage() {
   const [orderPage, setOrderPage] = useState(0)
   const [bankSlipOrder, setBankSlipOrder] = useState(() => location.state?.bankSlipOrder || null)
   const [bankSlipForm, setBankSlipForm] = useState({ bankName: '', transactionRef: '', note: '' })
-  const [bankSlipFile, setBankSlipFile] = useState(null)
   const [submittingSlip, setSubmittingSlip] = useState(false)
 
   useEffect(() => {
@@ -2508,13 +2507,6 @@ function OrderHistoryPage() {
     setError('')
     setNotice('')
     try {
-      let uploadedImageUrl = null
-      if (bankSlipFile) {
-        const formData = new FormData()
-        formData.append('image', bankSlipFile)
-        const { data: uploadData } = await apiClient.post('/support/images', formData)
-        uploadedImageUrl = uploadData?.imageUrl || null
-      }
       const slipLines = [
         '[PHIẾU XÁC NHẬN CHUYỂN KHOẢN]',
         `• Mã đơn hàng: ${bankSlipOrder.orderNumber}`,
@@ -2525,15 +2517,11 @@ function OrderHistoryPage() {
       if (bankSlipForm.note.trim()) {
         slipLines.push(`• Ghi chú: ${bankSlipForm.note.trim()}`)
       }
-      await apiClient.post('/support/messages', {
-        content: slipLines.join('\n'),
-        imageUrl: uploadedImageUrl,
-      })
+      await apiClient.post('/support/messages', { content: slipLines.join('\n') })
       notifyNotificationsChanged()
       setBankSlipOrder(null)
       setBankSlipForm({ bankName: '', transactionRef: '', note: '' })
-      setBankSlipFile(null)
-      setNotice('Đã nộp phiếu và ảnh bill cho Admin trong khung chat Hỗ trợ!')
+      setNotice('Đã nộp phiếu thanh toán cho Admin trong khung chat Hỗ trợ!')
       openSupportChat()
     } catch (requestError) {
       setError(requestError?.response?.data?.message || 'Không gửi được phiếu thanh toán cho Admin.')
@@ -2625,14 +2613,6 @@ function OrderHistoryPage() {
                 value={bankSlipForm.note}
                 onChange={(event) => setBankSlipForm((current) => ({ ...current, note: event.target.value }))}
                 placeholder="VD: Đã chuyển đủ tiền đơn hàng"
-              />
-            </label>
-            <label className="order-bank-slip-file">
-              Ảnh chụp bill chuyển khoản (tùy chọn)
-              <input
-                type="file"
-                accept="image/png,image/jpeg"
-                onChange={(event) => setBankSlipFile(event.target.files?.[0] || null)}
               />
             </label>
           </div>
