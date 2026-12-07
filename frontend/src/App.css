@@ -236,8 +236,8 @@ main { flex: 1; display: flex; flex-direction: column; }
 .admin-heading h1 { margin: 0; color: var(--ink); font-size: 36px; letter-spacing: -1.5px; }
 .admin-heading > div > p:last-child { margin: 9px 0 0; color: var(--muted); font-size: 12px; }
 .admin-year { display: flex; flex-direction: column; gap: 7px; color: #646a75; font-size: 10px; font-weight: 600; }
-.admin-year input, .admin-form-grid input, .admin-form-grid select, .admin-form-grid textarea, .admin-taxonomy-field input, .admin-variant-row input, .admin-order-action select { min-width: 0; min-height: 37px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; outline-color: #e8ad9d; }
-.admin-year input { width: 120px; }
+.admin-year input, .admin-year select, .admin-form-grid input, .admin-form-grid select, .admin-form-grid textarea, .admin-taxonomy-field input, .admin-variant-row input, .admin-order-action select { min-width: 0; min-height: 37px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; outline-color: #e8ad9d; }
+.admin-year input, .admin-year select { width: 120px; cursor: pointer; }
 .admin-tabs {
   display: inline-flex;
   gap: 6px;
@@ -1240,7 +1240,7 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   animation: card-arrive .6s cubic-bezier(.2, .75, .25, 1) both;
 }
 .auth-form input, .checkout-form input, .checkout-form textarea, .sort-control select,
-.filter-panel input, .filter-panel select, .variant-select select, .admin-year input,
+.filter-panel input, .filter-panel select, .variant-select select, .admin-year input, .admin-year select,
 .admin-form-grid input, .admin-form-grid select, .admin-form-grid textarea,
 .admin-taxonomy-field input, .admin-variant-row input,
 .admin-order-action select, .staff-item-row input, .staff-item-row select {

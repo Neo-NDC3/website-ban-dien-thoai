@@ -6,6 +6,11 @@ import { useAuth } from '../auth/useAuth'
 import { buildDashboardStats } from './dashboardStats'
 import { formatPrice } from '../utils/formatPrice'
 
+const CURRENT_YEAR = new Date().getFullYear()
+const ADMIN_YEAR_OPTIONS = Array.from(
+  { length: Math.max(8, CURRENT_YEAR - 2019) },
+  (_, index) => (CURRENT_YEAR + 1) - index,
+)
 const monthLabels = ['Thg 1', 'Thg 2', 'Thg 3', 'Thg 4', 'Thg 5', 'Thg 6', 'Thg 7', 'Thg 8', 'Thg 9', 'Thg 10', 'Thg 11', 'Thg 12']
 const statusLabels = {
   PENDING: 'Chờ xác nhận',
@@ -622,14 +627,24 @@ export default function AdminPage() {
         </div>
         <label className="admin-year">
           Năm thống kê
-          <input type="number" min="2000" max="2100" value={year} onChange={(event) => {
-            const nextYear = event.target.valueAsNumber
-            if (Number.isInteger(nextYear) && nextYear >= 2000 && nextYear <= 2100) {
-              setError('')
-              setLoading(true)
-              setYear(nextYear)
-            }
-          }} />
+          <select
+            aria-label="Chọn năm thống kê"
+            value={year}
+            onChange={(event) => {
+              const nextYear = Number(event.target.value)
+              if (Number.isInteger(nextYear) && nextYear >= 2000 && nextYear <= 2100) {
+                setError('')
+                setLoading(true)
+                setYear(nextYear)
+              }
+            }}
+          >
+            {Array.from(new Set([...ADMIN_YEAR_OPTIONS, year]))
+              .sort((a, b) => b - a)
+              .map((optionYear) => (
+                <option key={optionYear} value={optionYear}>{optionYear}</option>
+              ))}
+          </select>
         </label>
       </div>
       <nav className="admin-tabs" aria-label="Mục quản trị">
