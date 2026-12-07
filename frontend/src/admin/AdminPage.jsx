@@ -103,6 +103,7 @@ export default function AdminPage() {
   const requestedTab = searchParams.get('tab')
   const [tab, setTab] = useState(() => adminTabs.includes(requestedTab) ? requestedTab : 'overview')
   const [year, setYear] = useState(currentYear)
+  const [yearInput, setYearInput] = useState(String(currentYear))
   const [brands, setBrands] = useState([])
   const [categories, setCategories] = useState([])
   const [products, setProducts] = useState([])
@@ -627,24 +628,33 @@ export default function AdminPage() {
         </div>
         <label className="admin-year">
           Năm thống kê
-          <select
-            aria-label="Chọn năm thống kê"
-            value={year}
+          <input
+            type="text"
+            inputMode="numeric"
+            list="admin-year-options"
+            aria-label="Chọn hoặc nhập năm thống kê"
+            placeholder="Nhập năm..."
+            maxLength={4}
+            value={yearInput}
             onChange={(event) => {
-              const nextYear = Number(event.target.value)
-              if (Number.isInteger(nextYear) && nextYear >= 2000 && nextYear <= 2100) {
+              const raw = event.target.value.replace(/\D/g, '').slice(0, 4)
+              setYearInput(raw)
+              const nextYear = Number(raw)
+              if (raw.length === 4 && Number.isInteger(nextYear) && nextYear >= 2000 && nextYear <= 2100 && nextYear !== year) {
                 setError('')
                 setLoading(true)
                 setYear(nextYear)
               }
             }}
-          >
+            onBlur={() => setYearInput(String(year))}
+          />
+          <datalist id="admin-year-options">
             {Array.from(new Set([...ADMIN_YEAR_OPTIONS, year]))
               .sort((a, b) => b - a)
               .map((optionYear) => (
-                <option key={optionYear} value={optionYear}>{optionYear}</option>
+                <option key={optionYear} value={optionYear} />
               ))}
-          </select>
+          </datalist>
         </label>
       </div>
       <nav className="admin-tabs" aria-label="Mục quản trị">
