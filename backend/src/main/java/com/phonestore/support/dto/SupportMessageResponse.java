@@ -9,5 +9,6 @@ public record SupportMessageResponse(
         String senderName,
         String senderRole,
         String content,
+        String imageUrl,
         Instant createdAt) {
 }

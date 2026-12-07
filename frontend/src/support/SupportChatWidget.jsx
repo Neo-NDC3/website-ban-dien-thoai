@@ -120,6 +120,34 @@ export default function SupportChatWidget() {
     }
   }
 
+  async function handleUploadChatImage(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !user) return
+
+    setSending(true)
+    setError('')
+    try {
+      const formData = new FormData()
+      formData.append('image', file)
+      const { data: uploadData } = await apiClient.post('/support/images', formData)
+      const url = isStaffOrAdmin
+        ? `/support/threads/${selectedCustomer.customerId}/messages`
+        : '/support/messages'
+      const { data } = await apiClient.post(url, {
+        content: draft.trim() || '[Ảnh chụp bill / chuyển khoản]',
+        imageUrl: uploadData?.imageUrl,
+      })
+      setMessages((current) => [...current, data])
+      setDraft('')
+      notifyNotificationsChanged()
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Không gửi được ảnh bill.')
+    } finally {
+      setSending(false)
+    }
+  }
+
   const totalUnread = isStaffOrAdmin
     ? threads.reduce((sum, thread) => sum + Number(thread.unreadCount || 0), 0)
     : 0
@@ -227,7 +255,14 @@ export default function SupportChatWidget() {
                               {(msg.senderRole === 'ADMIN' || msg.senderRole === 'EMPLOYEE') ? ' · Hỗ trợ' : ''}
                             </span>
                           )}
-                          <div className="support-msg-bubble">{msg.content}</div>
+                          <div className="support-msg-bubble">
+                            {msg.imageUrl && (
+                              <a className="support-msg-image-link" href={msg.imageUrl} target="_blank" rel="noreferrer">
+                                <img className="support-msg-image" src={msg.imageUrl} alt="Ảnh đính kèm" />
+                              </a>
+                            )}
+                            {msg.content && <span>{msg.content}</span>}
+                          </div>
                           <time dateTime={msg.createdAt}>
                             {msg.createdAt ? new Date(msg.createdAt).toLocaleTimeString('vi-VN', {
                               hour: '2-digit',
@@ -245,6 +280,15 @@ export default function SupportChatWidget() {
               {error && <p className="support-error" role="alert">{error}</p>}
 
               <form className="support-chat-form" onSubmit={handleSend}>
+                <label className="support-attach-btn" title="Gửi ảnh bill chuyển khoản">
+                  📷
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    disabled={sending}
+                    onChange={handleUploadChatImage}
+                  />
+                </label>
                 <input
                   type="text"
                   maxLength={1000}

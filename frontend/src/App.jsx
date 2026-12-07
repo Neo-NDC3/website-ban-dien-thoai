@@ -1901,7 +1901,30 @@ function CheckoutPage() {
   const [quoting, setQuoting] = useState(false)
   const [error, setError] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('COD')
+  const [paymentSettings, setPaymentSettings] = useState({
+    bankName: 'MB Bank',
+    accountNumber: '0987654321',
+    accountHolder: 'PHONESTORE',
+    qrImageUrl: '',
+  })
   const [checkoutQuote, setCheckoutQuote] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiClient.get('/payment-settings', { signal: controller.signal })
+      .then(({ data }) => {
+        if (data) {
+          setPaymentSettings({
+            bankName: data.bankName || 'MB Bank',
+            accountNumber: data.accountNumber || '0987654321',
+            accountHolder: data.accountHolder || 'PHONESTORE',
+            qrImageUrl: data.qrImageUrl || '',
+          })
+        }
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
   const [savedPromotionCodes] = useState(() => readSavedPromotionCodes(user?.id))
   const cartSignature = items.map((item) => `${item.variantId}:${item.quantity}`).join('|')
   const activeCouponQuote = couponQuote?.cartSignature === cartSignature ? couponQuote : null
@@ -2232,17 +2255,20 @@ function CheckoutPage() {
                 <div className="checkout-bank-card">
                   <img
                     className="checkout-bank-qr"
-                    src={`https://img.vietqr.io/image/MB-0987654321-compact2.png?amount=${Math.round(Number(activeCheckoutQuote.totalAmount || 0))}&addInfo=${encodeURIComponent(`PHONESTORE ${useAccountAddress ? user.phone : form.phone}`)}&accountName=PHONESTORE`}
+                    src={
+                      paymentSettings.qrImageUrl
+                        || `https://img.vietqr.io/image/MB-${encodeURIComponent(paymentSettings.accountNumber)}-compact2.png?amount=${Math.round(Number(activeCheckoutQuote.totalAmount || 0))}&addInfo=${encodeURIComponent(`PHONESTORE ${useAccountAddress ? user.phone : form.phone}`)}&accountName=${encodeURIComponent(paymentSettings.accountHolder)}`
+                    }
                     alt="Mã QR chuyển khoản ngân hàng PhoneStore"
                   />
                   <div className="checkout-bank-info">
                     <strong>Thông tin chuyển khoản ngân hàng</strong>
-                    <span>Ngân hàng: <b>MB Bank</b></span>
-                    <span>Số tài khoản: <b>0987654321</b></span>
-                    <span>Chủ tài khoản: <b>PHONESTORE</b></span>
+                    <span>Ngân hàng: <b>{paymentSettings.bankName}</b></span>
+                    <span>Số tài khoản: <b>{paymentSettings.accountNumber}</b></span>
+                    <span>Chủ tài khoản: <b>{paymentSettings.accountHolder}</b></span>
                     <span>Số tiền: <b>{formatPrice(activeCheckoutQuote.totalAmount)}</b></span>
                     <span>Nội dung CK: <b>PHONESTORE {useAccountAddress ? user.phone : form.phone}</b></span>
-                    <small>Sau khi bấm Đặt hàng, bạn có thể ghi phiếu xác nhận chuyển khoản và nộp cho Admin trong chat.</small>
+                    <small>Sau khi bấm Đặt hàng, bạn có thể chụp/chọn ảnh bill và điền phiếu gửi trực tiếp cho Admin trong chat.</small>
                   </div>
                 </div>
               )}
@@ -2369,6 +2395,7 @@ function OrderHistoryPage() {
   const [orderPage, setOrderPage] = useState(0)
   const [bankSlipOrder, setBankSlipOrder] = useState(() => location.state?.bankSlipOrder || null)
   const [bankSlipForm, setBankSlipForm] = useState({ bankName: '', transactionRef: '', note: '' })
+  const [bankSlipFile, setBankSlipFile] = useState(null)
   const [submittingSlip, setSubmittingSlip] = useState(false)
 
   useEffect(() => {
@@ -2481,6 +2508,13 @@ function OrderHistoryPage() {
     setError('')
     setNotice('')
     try {
+      let uploadedImageUrl = null
+      if (bankSlipFile) {
+        const formData = new FormData()
+        formData.append('image', bankSlipFile)
+        const { data: uploadData } = await apiClient.post('/support/images', formData)
+        uploadedImageUrl = uploadData?.imageUrl || null
+      }
       const slipLines = [
         '[PHIẾU XÁC NHẬN CHUYỂN KHOẢN]',
         `• Mã đơn hàng: ${bankSlipOrder.orderNumber}`,
@@ -2491,11 +2525,15 @@ function OrderHistoryPage() {
       if (bankSlipForm.note.trim()) {
         slipLines.push(`• Ghi chú: ${bankSlipForm.note.trim()}`)
       }
-      await apiClient.post('/support/messages', { content: slipLines.join('\n') })
+      await apiClient.post('/support/messages', {
+        content: slipLines.join('\n'),
+        imageUrl: uploadedImageUrl,
+      })
       notifyNotificationsChanged()
       setBankSlipOrder(null)
       setBankSlipForm({ bankName: '', transactionRef: '', note: '' })
-      setNotice('Đã nộp phiếu thanh toán cho Admin trong khung chat Hỗ trợ!')
+      setBankSlipFile(null)
+      setNotice('Đã nộp phiếu và ảnh bill cho Admin trong khung chat Hỗ trợ!')
       openSupportChat()
     } catch (requestError) {
       setError(requestError?.response?.data?.message || 'Không gửi được phiếu thanh toán cho Admin.')
@@ -2587,6 +2625,14 @@ function OrderHistoryPage() {
                 value={bankSlipForm.note}
                 onChange={(event) => setBankSlipForm((current) => ({ ...current, note: event.target.value }))}
                 placeholder="VD: Đã chuyển đủ tiền đơn hàng"
+              />
+            </label>
+            <label className="order-bank-slip-file">
+              Ảnh chụp bill chuyển khoản (tùy chọn)
+              <input
+                type="file"
+                accept="image/png,image/jpeg"
+                onChange={(event) => setBankSlipFile(event.target.files?.[0] || null)}
               />
             </label>
           </div>

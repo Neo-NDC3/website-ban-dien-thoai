@@ -46,7 +46,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/products", "/api/products/**",
-                                "/api/brands", "/api/categories", "/api/uploads/images/**").permitAll()
+                                "/api/brands", "/api/categories", "/api/uploads/images/**", "/api/payment-settings").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
                                 "/api/auth/password-reset/request", "/api/auth/password-reset/confirm").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

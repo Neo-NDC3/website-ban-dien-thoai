@@ -38,6 +38,9 @@ public class SupportMessage {
     @Column(nullable = false, length = 1000)
     private String content;
 
+    @Column(length = 1000)
+    private String imageUrl;
+
     @Column(nullable = false)
     private boolean readByAdmin = false;
 
@@ -55,11 +58,13 @@ public class SupportMessage {
             AccountUser customer,
             AccountUser sender,
             String content,
+            String imageUrl,
             boolean readByAdmin,
             boolean readByCustomer) {
         this.customer = customer;
         this.sender = sender;
         this.content = content;
+        this.imageUrl = imageUrl;
         this.readByAdmin = readByAdmin;
         this.readByCustomer = readByCustomer;
     }
@@ -78,6 +83,10 @@ public class SupportMessage {
 
     public String getContent() {
         return content;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
     }
 
     public boolean isReadByAdmin() {

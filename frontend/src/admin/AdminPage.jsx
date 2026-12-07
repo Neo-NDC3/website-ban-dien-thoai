@@ -48,7 +48,7 @@ const blankPromotion = {
 }
 
 async function fetchAdminData(year, signal) {
-  const [brands, categories, products, orders, revenue, users, promotions] = await Promise.all([
+  const [brands, categories, products, orders, revenue, users, promotions, paymentSettings] = await Promise.all([
     apiClient.get('/admin/brands', { signal }),
     apiClient.get('/admin/categories', { signal }),
     apiClient.get('/admin/products', { signal }),
@@ -56,6 +56,9 @@ async function fetchAdminData(year, signal) {
     apiClient.get('/admin/stats/revenue', { params: { year }, signal }),
     apiClient.get('/admin/users', { signal }),
     apiClient.get('/admin/promotions', { signal }),
+    apiClient.get('/payment-settings', { signal }).catch(() => ({
+      data: { bankName: 'MB Bank', accountNumber: '0987654321', accountHolder: 'PHONESTORE', qrImageUrl: '' },
+    })),
   ])
   return {
     brands: brands.data,
@@ -65,6 +68,7 @@ async function fetchAdminData(year, signal) {
     revenue: revenue.data,
     users: users.data,
     promotions: promotions.data,
+    paymentSettings: paymentSettings.data,
   }
 }
 
@@ -110,6 +114,12 @@ export default function AdminPage() {
   const [orders, setOrders] = useState([])
   const [users, setUsers] = useState([])
   const [promotions, setPromotions] = useState([])
+  const [paymentSettings, setPaymentSettings] = useState({
+    bankName: 'MB Bank',
+    accountNumber: '0987654321',
+    accountHolder: 'PHONESTORE',
+    qrImageUrl: '',
+  })
   const [revenue, setRevenue] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -208,6 +218,14 @@ export default function AdminPage() {
           setRevenue(data.revenue)
           setUsers(data.users)
           setPromotions(data.promotions)
+          if (data.paymentSettings) {
+            setPaymentSettings({
+              bankName: data.paymentSettings.bankName || 'MB Bank',
+              accountNumber: data.paymentSettings.accountNumber || '0987654321',
+              accountHolder: data.paymentSettings.accountHolder || 'PHONESTORE',
+              qrImageUrl: data.paymentSettings.qrImageUrl || '',
+            })
+          }
           setLoadError('')
         }
       })
@@ -234,6 +252,14 @@ export default function AdminPage() {
     setRevenue(data.revenue)
     setUsers(data.users)
     setPromotions(data.promotions)
+    if (data.paymentSettings) {
+      setPaymentSettings({
+        bankName: data.paymentSettings.bankName || 'MB Bank',
+        accountNumber: data.paymentSettings.accountNumber || '0987654321',
+        accountHolder: data.paymentSettings.accountHolder || 'PHONESTORE',
+        qrImageUrl: data.paymentSettings.qrImageUrl || '',
+      })
+    }
   }
 
   async function mutate(action, message) {
@@ -489,6 +515,19 @@ export default function AdminPage() {
 
   async function updateOrderStatus(orderId, status) {
     await mutate(() => apiClient.patch(`/admin/orders/${orderId}/status`, { status }), 'Đã cập nhật trạng thái đơn hàng.')
+  }
+
+  async function savePaymentSettings(event) {
+    event.preventDefault()
+    await mutate(
+      () => apiClient.put('/admin/payment-settings', {
+        bankName: paymentSettings.bankName,
+        accountNumber: paymentSettings.accountNumber,
+        accountHolder: paymentSettings.accountHolder,
+        qrImageUrl: paymentSettings.qrImageUrl || '',
+      }),
+      'Đã lưu cài đặt chuyển khoản ngân hàng.',
+    )
   }
 
   const revenueChart = revenue?.months.map((month) => ({
@@ -1542,6 +1581,7 @@ export default function AdminPage() {
       )}
 
       {!loading && !loadError && tab === 'orders' && (
+        <>
         <section className="admin-panel admin-order-panel">
           <div className="admin-panel-heading">
             <div>
@@ -1611,6 +1651,85 @@ export default function AdminPage() {
           </div>
           <OrderTable orders={filteredOrders} working={working} onUpdate={updateOrderStatus} />
         </section>
+
+        <section className="admin-panel" style={{ marginTop: '20px' }}>
+          <div className="admin-panel-heading">
+            <div>
+              <h2>Cài đặt chuyển khoản ngân hàng</h2>
+              <p>Đổi thông tin tài khoản và ảnh mã QR hiển thị cho khách khi chọn thanh toán chuyển khoản.</p>
+            </div>
+          </div>
+          <form className="admin-form-grid" onSubmit={savePaymentSettings}>
+            <label>
+              Tên ngân hàng
+              <input
+                required
+                maxLength={120}
+                value={paymentSettings.bankName}
+                onChange={(event) => setPaymentSettings((current) => ({ ...current, bankName: event.target.value }))}
+              />
+            </label>
+            <label>
+              Số tài khoản
+              <input
+                required
+                maxLength={60}
+                value={paymentSettings.accountNumber}
+                onChange={(event) => setPaymentSettings((current) => ({ ...current, accountNumber: event.target.value }))}
+              />
+            </label>
+            <label>
+              Tên chủ tài khoản
+              <input
+                required
+                maxLength={120}
+                value={paymentSettings.accountHolder}
+                onChange={(event) => setPaymentSettings((current) => ({ ...current, accountHolder: event.target.value }))}
+              />
+            </label>
+            <label className="admin-form-wide">
+              Ảnh mã QR chuyển khoản (để trống sẽ tự tạo QR VietQR)
+              <div className="admin-variant-image-cell">
+                {paymentSettings.qrImageUrl && (
+                  <img className="admin-variant-thumb" src={paymentSettings.qrImageUrl} alt="Mã QR chuyển khoản" />
+                )}
+                <input
+                  maxLength={1000}
+                  placeholder="Dán link ảnh hoặc bấm Chọn ảnh QR từ máy"
+                  value={paymentSettings.qrImageUrl || ''}
+                  onChange={(event) => setPaymentSettings((current) => ({ ...current, qrImageUrl: event.target.value }))}
+                />
+                <label className="admin-variant-upload-btn">
+                  Chọn ảnh QR
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    disabled={working}
+                    onChange={(event) => uploadVariantImage(
+                      event,
+                      (qrImageUrl) => setPaymentSettings((current) => ({ ...current, qrImageUrl })),
+                    )}
+                  />
+                </label>
+                {paymentSettings.qrImageUrl && (
+                  <button
+                    type="button"
+                    className="orders-search-clear"
+                    onClick={() => setPaymentSettings((current) => ({ ...current, qrImageUrl: '' }))}
+                  >
+                    Xóa ảnh
+                  </button>
+                )}
+              </div>
+            </label>
+            <div className="admin-form-wide">
+              <button className="primary-button" type="submit" disabled={working}>
+                Lưu cài đặt chuyển khoản
+              </button>
+            </div>
+          </form>
+        </section>
+        </>
       )}
       {!loading && !loadError && tab === 'promotions' && (
         <div className="admin-content">

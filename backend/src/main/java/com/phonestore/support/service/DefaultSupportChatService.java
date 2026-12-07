@@ -50,10 +50,11 @@ public class DefaultSupportChatService implements SupportChatService {
     @Transactional
     public SupportMessageResponse sendCustomerMessage(String userEmail, SupportMessageRequest request) {
         AccountUser customer = requireUser(userEmail);
-        String content = normalizeContent(request.content());
+        String imageUrl = normalizeImageUrl(request.imageUrl());
+        String content = normalizeContent(request.content(), imageUrl);
 
         SupportMessage saved = supportMessageRepository.save(
-                new SupportMessage(customer, customer, content, false, true));
+                new SupportMessage(customer, customer, content, imageUrl, false, true));
 
         notificationService.notifyAdmins(
                 "Tin nhắn hỗ trợ mới",
@@ -114,10 +115,11 @@ public class DefaultSupportChatService implements SupportChatService {
             SupportMessageRequest request) {
         AccountUser staff = requireStaffOrAdmin(staffEmail);
         AccountUser customer = requireCustomerById(customerId);
-        String content = normalizeContent(request.content());
+        String imageUrl = normalizeImageUrl(request.imageUrl());
+        String content = normalizeContent(request.content(), imageUrl);
 
         SupportMessage saved = supportMessageRepository.save(
-                new SupportMessage(customer, staff, content, true, false));
+                new SupportMessage(customer, staff, content, imageUrl, true, false));
 
         if (!customer.getId().equals(staff.getId())) {
             notificationService.notifyUser(
@@ -149,9 +151,17 @@ public class DefaultSupportChatService implements SupportChatService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
     }
 
-    private String normalizeContent(String raw) {
+    private String normalizeImageUrl(String raw) {
+        String trimmed = raw == null ? "" : raw.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeContent(String raw, String imageUrl) {
         String trimmed = raw == null ? "" : raw.trim();
         if (trimmed.isEmpty()) {
+            if (imageUrl != null) {
+                return "[Ảnh chuyển khoản / hóa đơn]";
+            }
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập nội dung tin nhắn");
         }
         return trimmed;
@@ -170,6 +180,7 @@ public class DefaultSupportChatService implements SupportChatService {
                 sender.getFullName(),
                 sender.getRole().name(),
                 msg.getContent(),
+                msg.getImageUrl(),
                 msg.getCreatedAt());
     }
 
