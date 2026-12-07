@@ -2413,7 +2413,7 @@ function OrderHistoryPage() {
   }, [user])
 
   async function cancelOrder(orderId) {
-    if (!window.confirm('Bạn muốn hủy đơn hàng này? Tồn kho và lượt sử dụng mã ưu đãi sẽ được hoàn lại.')) {
+    if (!window.confirm('Bạn muốn hủy đơn hàng này?')) {
       return
     }
 
