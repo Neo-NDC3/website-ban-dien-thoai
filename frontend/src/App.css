@@ -3915,3 +3915,30 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
 .admin-variant-upload-btn input[type="file"] {
   display: none;
 }
+
+.admin-spending-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-spending-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 260px);
+}
+.admin-spending-search input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  outline-color: #e8ad9d;
+}

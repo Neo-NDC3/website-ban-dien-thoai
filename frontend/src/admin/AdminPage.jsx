@@ -158,6 +158,8 @@ export default function AdminPage() {
   const [orderQuery, setOrderQuery] = useState('')
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL')
   const [orderChannelFilter, setOrderChannelFilter] = useState('ALL')
+  const [customerSpendingQuery, setCustomerSpendingQuery] = useState('')
+  const [customerSpendingPage, setCustomerSpendingPage] = useState(0)
   const [userQuery, setUserQuery] = useState('')
   const [userRoleFilter, setUserRoleFilter] = useState('ALL')
   const [taxonomyTab, setTaxonomyTab] = useState('brands')
@@ -515,6 +517,18 @@ export default function AdminPage() {
     label: monthLabels[month.month - 1],
   })) || []
   const dashboardStats = buildDashboardStats({ orders, users, products })
+  const customerSpendingSearch = customerSpendingQuery.trim().toLocaleLowerCase()
+  const filteredCustomerSpendings = customerSpendingSearch
+    ? dashboardStats.customerSpendings.filter((customer) =>
+      [customer.name, customer.email].some((field) => String(field || '').toLocaleLowerCase().includes(customerSpendingSearch)))
+    : dashboardStats.customerSpendings
+  const CUSTOMER_SPENDING_PER_PAGE = 5
+  const totalCustomerSpendingPages = Math.max(1, Math.ceil(filteredCustomerSpendings.length / CUSTOMER_SPENDING_PER_PAGE))
+  const safeCustomerSpendingPage = Math.min(customerSpendingPage, totalCustomerSpendingPages - 1)
+  const visibleCustomerSpendings = filteredCustomerSpendings.slice(
+    safeCustomerSpendingPage * CUSTOMER_SPENDING_PER_PAGE,
+    (safeCustomerSpendingPage + 1) * CUSTOMER_SPENDING_PER_PAGE,
+  )
   const dashboardStatuses = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'CANCELLED']
 
   const normalizedProductQuery = productQuery.trim().toLowerCase()
@@ -656,25 +670,101 @@ export default function AdminPage() {
 
           <div className="admin-dashboard-rankings">
             <section className="admin-panel">
-              <div className="admin-panel-heading">
-                <div><h2>Top khách hàng theo chi tiêu</h2><p>Chỉ tính đơn đã giao hoặc hoàn tất tại quầy.</p></div>
-              </div>
-              {dashboardStats.topCustomers.length > 0 ? (
-                <div className="admin-customer-table-wrap">
-                  <table className="admin-customer-table">
-                    <thead><tr><th>Khách hàng</th><th>Đơn thành công</th><th>Tổng chi</th></tr></thead>
-                    <tbody>
-                      {dashboardStats.topCustomers.map((customer, index) => (
-                        <tr key={customer.id}>
-                          <td><span className="admin-rank">#{index + 1}</span>{customer.name}</td>
-                          <td>{customer.orderCount}</td>
-                          <td className="admin-ranking-value">{formatPrice(customer.totalSpend)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              <div className="admin-panel-heading admin-spending-heading">
+                <div>
+                  <h2>Bảng khách hàng chi tiêu</h2>
+                  <p>Tổng hợp tất cả khách hàng đã mua (chỉ tính đơn đã giao hoặc hoàn tất tại quầy).</p>
                 </div>
-              ) : <p className="admin-empty-ranking">Chưa có đơn hoàn tất để xếp hạng khách hàng.</p>}
+                {dashboardStats.customerSpendings.length > 0 && (
+                  <div className="admin-spending-search">
+                    <input
+                      type="search"
+                      aria-label="Tìm kiếm tên khách hàng chi tiêu"
+                      placeholder="Tìm tên khách hàng..."
+                      value={customerSpendingQuery}
+                      onChange={(event) => {
+                        setCustomerSpendingQuery(event.target.value)
+                        setCustomerSpendingPage(0)
+                      }}
+                    />
+                    {customerSpendingQuery && (
+                      <button
+                        type="button"
+                        className="orders-search-clear"
+                        onClick={() => {
+                          setCustomerSpendingQuery('')
+                          setCustomerSpendingPage(0)
+                        }}
+                      >
+                        Xóa
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              {dashboardStats.customerSpendings.length > 0 ? (
+                filteredCustomerSpendings.length > 0 ? (
+                  <>
+                    <div className="admin-customer-table-wrap">
+                      <table className="admin-customer-table">
+                        <thead><tr><th>Khách hàng</th><th>Đơn thành công</th><th>Tổng chi</th></tr></thead>
+                        <tbody>
+                          {visibleCustomerSpendings.map((customer, index) => (
+                            <tr key={customer.id}>
+                              <td>
+                                <span className="admin-rank">
+                                  #{safeCustomerSpendingPage * CUSTOMER_SPENDING_PER_PAGE + index + 1}
+                                </span>
+                                {customer.name}
+                              </td>
+                              <td>{customer.orderCount}</td>
+                              <td className="admin-ranking-value">{formatPrice(customer.totalSpend)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <nav className="reviews-pagination" aria-label="Phân trang bảng khách hàng chi tiêu">
+                      <button
+                        type="button"
+                        className="reviews-page-arrow"
+                        aria-label="Trang trước"
+                        disabled={safeCustomerSpendingPage === 0}
+                        onClick={() => setCustomerSpendingPage(safeCustomerSpendingPage - 1)}
+                      >
+                        ‹
+                      </button>
+                      <div className="reviews-page-list">
+                        {Array.from({ length: totalCustomerSpendingPages }, (_, pageIndex) => (
+                          <button
+                            key={pageIndex}
+                            type="button"
+                            className={`reviews-page-num${pageIndex === safeCustomerSpendingPage ? ' is-active' : ''}`}
+                            aria-current={pageIndex === safeCustomerSpendingPage ? 'page' : undefined}
+                            onClick={() => setCustomerSpendingPage(pageIndex)}
+                          >
+                            {pageIndex + 1}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="reviews-page-arrow"
+                        aria-label="Trang sau"
+                        disabled={safeCustomerSpendingPage >= totalCustomerSpendingPages - 1}
+                        onClick={() => setCustomerSpendingPage(safeCustomerSpendingPage + 1)}
+                      >
+                        ›
+                      </button>
+                      <span className="reviews-page-info">
+                        Trang {safeCustomerSpendingPage + 1}/{totalCustomerSpendingPages} · {filteredCustomerSpendings.length} khách hàng
+                      </span>
+                    </nav>
+                  </>
+                ) : (
+                  <p className="admin-empty-ranking">Không tìm thấy khách hàng nào khớp với "{customerSpendingQuery.trim()}".</p>
+                )
+              ) : <p className="admin-empty-ranking">Chưa có đơn hoàn tất để tổng hợp khách hàng.</p>}
             </section>
 
             <section className="admin-panel">
