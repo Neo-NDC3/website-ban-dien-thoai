@@ -3976,14 +3976,14 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
 .admin-status-card strong {
   color: var(--ink);
 }
-.admin-status-card span {
+.admin-status-card .admin-status-label {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   color: #5c6270;
   font-weight: 600;
 }
-.admin-status-card span::before {
+.admin-status-card .admin-status-label::before {
   content: "";
   width: 8px;
   height: 8px;
@@ -3991,21 +3991,67 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   flex-shrink: 0;
   background: #9ca3af;
 }
-.admin-status-card--pending span::before {
+.admin-status-card--pending .admin-status-label::before {
   background: #f59e0b;
 }
-.admin-status-card--confirmed span::before {
+.admin-status-card--confirmed .admin-status-label::before {
   background: #3b82f6;
 }
-.admin-status-card--shipped span::before {
+.admin-status-card--shipped .admin-status-label::before {
   background: #8b5cf6;
 }
-.admin-status-card--delivered span::before {
+.admin-status-card--delivered .admin-status-label::before {
   background: #10b981;
 }
-.admin-status-card--completed span::before {
+.admin-status-card--completed .admin-status-label::before {
   background: #0d9488;
 }
-.admin-status-card--cancelled span::before {
+.admin-status-card--cancelled .admin-status-label::before {
   background: #ef4444;
 }
+
+.admin-kpi-sub {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.admin-status-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.admin-status-percent {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.admin-status-amount {
+  display: block;
+  margin-top: 6px;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 650;
+}
+.admin-status-bar {
+  margin-top: 8px;
+  height: 5px;
+  border-radius: 999px;
+  background: #eef0f4;
+  overflow: hidden;
+}
+.admin-status-bar > div {
+  height: 100%;
+  border-radius: 999px;
+  background: #9ca3af;
+  transition: width .25s ease;
+}
+.admin-status-card--pending .admin-status-bar > div { background: #f59e0b; }
+.admin-status-card--confirmed .admin-status-bar > div { background: #3b82f6; }
+.admin-status-card--shipped .admin-status-bar > div { background: #8b5cf6; }
+.admin-status-card--delivered .admin-status-bar > div { background: #10b981; }
+.admin-status-card--completed .admin-status-bar > div { background: #0d9488; }
+.admin-status-card--cancelled .admin-status-bar > div { background: #ef4444; }

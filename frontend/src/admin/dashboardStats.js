@@ -3,6 +3,7 @@ const revenueStatuses = new Set(['DELIVERED', 'COMPLETED'])
 
 export function buildDashboardStats({ orders, users, products }) {
   const statusCounts = Object.fromEntries(orderStatuses.map((status) => [status, 0]))
+  const statusAmounts = Object.fromEntries(orderStatuses.map((status) => [status, 0]))
   const customersById = new Map(
     users.filter((user) => user.role === 'CUSTOMER').map((user) => [String(user.id), user]),
   )
@@ -14,7 +15,10 @@ export function buildDashboardStats({ orders, users, products }) {
   ]))
 
   for (const order of orders) {
-    if (statusCounts[order.status] !== undefined) statusCounts[order.status] += 1
+    if (statusCounts[order.status] !== undefined) {
+      statusCounts[order.status] += 1
+      statusAmounts[order.status] += Number(order.totalAmount || 0)
+    }
     if (!revenueStatuses.has(order.status)) continue
 
     if (order.customerId != null) {
@@ -50,11 +54,27 @@ export function buildDashboardStats({ orders, users, products }) {
   const sortedProducts = [...productTotals.values()]
     .sort((left, right) => right.quantity - left.quantity || right.revenue - left.revenue)
 
+  const totalStock = products.reduce(
+    (sum, product) => sum + (product.variants || []).reduce(
+      (variantSum, variant) => variantSum + Number(variant.stock || 0),
+      0,
+    ),
+    0,
+  )
+  const successOrderCount = (statusCounts.DELIVERED || 0) + (statusCounts.COMPLETED || 0)
+  const inProgressOrderCount = (statusCounts.PENDING || 0) + (statusCounts.CONFIRMED || 0) + (statusCounts.SHIPPED || 0)
+  const cancelledOrderCount = statusCounts.CANCELLED || 0
+
   return {
     totalOrders: orders.length,
     customerCount: users.filter((user) => user.role === 'CUSTOMER').length,
     activeProductCount: products.filter((product) => product.active).length,
+    totalStock,
+    successOrderCount,
+    inProgressOrderCount,
+    cancelledOrderCount,
     statusCounts,
+    statusAmounts,
     customerSpendings: sortedCustomers,
     productSales: sortedProducts,
     topCustomers: sortedCustomers.slice(0, 10),

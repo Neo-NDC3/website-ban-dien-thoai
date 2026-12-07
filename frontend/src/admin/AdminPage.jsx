@@ -651,19 +651,41 @@ export default function AdminPage() {
         <div className="admin-dashboard">
           <div className="admin-dashboard-kpis">
             <article className="admin-kpi">
-              <div><span>Tổng đơn hàng</span><strong>{dashboardStats.totalOrders}</strong></div>
+              <div>
+                <span>Tổng đơn hàng</span>
+                <strong>{dashboardStats.totalOrders}</strong>
+                <small className="admin-kpi-sub">
+                  Thành công: {dashboardStats.successOrderCount} · Đang xử lý: {dashboardStats.inProgressOrderCount} · Đã hủy: {dashboardStats.cancelledOrderCount}
+                </small>
+              </div>
               <span className="admin-kpi-icon admin-kpi-icon--orders" aria-hidden="true">▤</span>
             </article>
             <article className="admin-kpi">
-              <div><span>Doanh thu năm {year}</span><strong>{formatPrice(revenue?.totalRevenue ?? 0)}</strong></div>
+              <div>
+                <span>Doanh thu năm {year}</span>
+                <strong>{formatPrice(revenue?.totalRevenue ?? 0)}</strong>
+                <small className="admin-kpi-sub">
+                  Từ {revenue?.totalOrders ?? dashboardStats.successOrderCount} đơn thành công
+                </small>
+              </div>
               <span className="admin-kpi-icon admin-kpi-icon--revenue" aria-hidden="true">₫</span>
             </article>
             <article className="admin-kpi">
-              <div><span>Sản phẩm đang bán</span><strong>{dashboardStats.activeProductCount}</strong></div>
+              <div>
+                <span>Sản phẩm đang bán</span>
+                <strong>{dashboardStats.activeProductCount}</strong>
+                <small className="admin-kpi-sub">Tổng tồn kho: {dashboardStats.totalStock} sp</small>
+              </div>
               <span className="admin-kpi-icon admin-kpi-icon--products" aria-hidden="true">▣</span>
             </article>
             <article className="admin-kpi">
-              <div><span>Khách hàng</span><strong>{dashboardStats.customerCount}</strong></div>
+              <div>
+                <span>Khách hàng</span>
+                <strong>{dashboardStats.customerCount}</strong>
+                <small className="admin-kpi-sub">
+                  Đã từng mua: {dashboardStats.customerSpendings.length} khách
+                </small>
+              </div>
               <span className="admin-kpi-icon admin-kpi-icon--customers" aria-hidden="true">♙</span>
             </article>
           </div>
@@ -673,12 +695,26 @@ export default function AdminPage() {
               <div><h2>Trạng thái đơn hàng</h2><p>Số đơn hiện có theo từng trạng thái.</p></div>
             </div>
             <div className="admin-status-grid">
-              {dashboardStatuses.map((status) => (
-                <article className={`admin-status-card admin-status-card--${status.toLowerCase()}`} key={status}>
-                  <strong>{dashboardStats.statusCounts[status]}</strong>
-                  <span>{statusLabels[status]}</span>
-                </article>
-              ))}
+              {dashboardStatuses.map((status) => {
+                const count = dashboardStats.statusCounts[status] || 0
+                const amount = dashboardStats.statusAmounts[status] || 0
+                const percent = dashboardStats.totalOrders > 0
+                  ? Math.round((count / dashboardStats.totalOrders) * 100)
+                  : 0
+                return (
+                  <article className={`admin-status-card admin-status-card--${status.toLowerCase()}`} key={status}>
+                    <div className="admin-status-top">
+                      <strong>{count}</strong>
+                      <span className="admin-status-percent">{percent}%</span>
+                    </div>
+                    <span className="admin-status-label">{statusLabels[status]}</span>
+                    <small className="admin-status-amount">{formatPrice(amount)}</small>
+                    <div className="admin-status-bar" aria-hidden="true">
+                      <div style={{ width: `${percent}%` }} />
+                    </div>
+                  </article>
+                )
+              })}
             </div>
           </section>
 
