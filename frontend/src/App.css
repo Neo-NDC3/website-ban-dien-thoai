@@ -4192,3 +4192,11 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
     grid-template-columns: 1fr;
   }
 }
+
+.admin-user-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
