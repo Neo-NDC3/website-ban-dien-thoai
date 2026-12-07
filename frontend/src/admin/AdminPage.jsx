@@ -981,6 +981,7 @@ export default function AdminPage() {
 
       {!loading && !loadError && tab === 'catalog' && (
         <div className="admin-content">
+          <div className="admin-catalog-top-grid">
           <section className="admin-panel">
             <div className="admin-panel-heading">
               <div>
@@ -1274,6 +1275,7 @@ export default function AdminPage() {
               <button className="primary-button" type="submit" disabled={working || !brands.some((brand) => brand.active) || !categories.some((category) => category.active)}>Tạo sản phẩm</button>
             </form>
           </section>
+          </div>
 
           <section className="admin-panel">
             <div className="admin-panel-heading">

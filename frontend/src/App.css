@@ -4112,3 +4112,25 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.admin-catalog-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.admin-catalog-top-grid > .admin-panel {
+  min-width: 0;
+}
+.admin-catalog-top-grid .admin-panel-heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.admin-catalog-top-grid .admin-taxonomy-form {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 1024px) {
+  .admin-catalog-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
