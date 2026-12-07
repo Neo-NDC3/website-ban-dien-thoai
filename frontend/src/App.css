@@ -4200,3 +4200,118 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   padding-right: 4px;
   overscroll-behavior: contain;
 }
+
+.checkout-payment-option + .checkout-payment-option {
+  margin-top: 8px;
+}
+.checkout-bank-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid #e7e9ef;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+.checkout-bank-qr {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.checkout-bank-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.checkout-bank-info strong {
+  font-size: 13.5px;
+  margin-bottom: 2px;
+}
+.checkout-bank-info small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.order-bank-slip-card {
+  margin: 0 0 18px;
+  padding: 18px 20px;
+  border: 1px solid #efb8a7;
+  border-radius: 12px;
+  background: #fffaf8;
+}
+.order-bank-slip-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.order-bank-slip-head strong {
+  color: var(--ink);
+  font-size: 14.5px;
+}
+.order-bank-slip-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.order-bank-slip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.order-bank-slip-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #5c6270;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.order-bank-slip-grid input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  outline-color: #e8ad9d;
+}
+.order-bank-slip-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+.order-slip-button {
+  padding: 6px 11px;
+  border: 1px solid #efb8a7;
+  border-radius: 7px;
+  background: #fff6f3;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.order-slip-button:hover {
+  background: #ffece6;
+}
+@media (max-width: 640px) {
+  .checkout-bank-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .order-bank-slip-grid {
+    grid-template-columns: 1fr;
+  }
+}

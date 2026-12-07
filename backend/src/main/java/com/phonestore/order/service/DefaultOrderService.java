@@ -82,6 +82,11 @@ public class DefaultOrderService implements OrderService {
         var customer = accountUserRepository.findByEmailIgnoreCase(customerEmail)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Customer account not found"));
 
+        PaymentMethod requestedMethod = request.paymentMethod() == null ? PaymentMethod.COD : request.paymentMethod();
+        if (requestedMethod == PaymentMethod.CASH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cash payment is only available at counter");
+        }
+
         return createOrder(
                 customer,
                 null,
@@ -89,7 +94,7 @@ public class DefaultOrderService implements OrderService {
                 request.phone(),
                 request.shippingAddress(),
                 request.customerNote(),
-                PaymentMethod.COD,
+                requestedMethod,
                 OrderChannel.ONLINE,
                 OrderStatus.PENDING,
                 request.items(),

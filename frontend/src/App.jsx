@@ -11,7 +11,7 @@ import ProfilePage from './auth/ProfilePage'
 import PromotionsPage from './promotions/PromotionsPage'
 import { readSavedPromotionCodes } from './promotions/promotionStorage'
 import NotificationBell from './notifications/NotificationBell'
-import { notifyNotificationsChanged } from './notifications/notificationStore'
+import { notifyNotificationsChanged, openSupportChat } from './notifications/notificationStore'
 import SupportChatWidget from './support/SupportChatWidget'
 import { formatPrice } from './utils/formatPrice'
 import './App.css'
@@ -1900,6 +1900,7 @@ function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false)
   const [quoting, setQuoting] = useState(false)
   const [error, setError] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('COD')
   const [checkoutQuote, setCheckoutQuote] = useState(null)
   const [savedPromotionCodes] = useState(() => readSavedPromotionCodes(user?.id))
   const cartSignature = items.map((item) => `${item.variantId}:${item.quantity}`).join('|')
@@ -2050,7 +2051,7 @@ function CheckoutPage() {
       }
 
       orderSubmissionStarted = true
-      await apiClient.post('/orders', {
+      const { data: createdOrder } = await apiClient.post('/orders', {
         recipientName: useAccountAddress ? user.fullName : form.recipientName,
         phone: useAccountAddress ? user.phone : form.phone,
         shippingAddress: orderAddress,
@@ -2058,10 +2059,11 @@ function CheckoutPage() {
         items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
         couponCode: latestQuote.couponCode,
         expectedTotalAmount: normalizeOrderAmount(latestQuote.totalAmount),
+        paymentMethod,
       })
       notifyNotificationsChanged()
       clearCart()
-      navigate('/orders')
+      navigate('/orders', paymentMethod === 'BANK_TRANSFER' ? { state: { bankSlipOrder: createdOrder } } : undefined)
     } catch (requestError) {
       const message = requestError.response?.data?.detail || 'Không thể đặt hàng. Vui lòng kiểm tra tồn kho và thử lại.'
       if (!orderSubmissionStarted && activeCheckoutQuote.couponCode) {
@@ -2187,10 +2189,28 @@ function CheckoutPage() {
               <section className="checkout-section checkout-payment-section">
                 <h2><span aria-hidden="true">▤</span> Phương thức thanh toán</h2>
                 <label className="checkout-payment-option">
-                  <input type="radio" name="payment" checked readOnly />
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="COD"
+                    checked={paymentMethod === 'COD'}
+                    onChange={() => setPaymentMethod('COD')}
+                  />
                   Thanh toán khi nhận hàng (COD)
                 </label>
-                <p>Các phương thức thanh toán khác sẽ được bổ sung sau.</p>
+                <label className="checkout-payment-option">
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="BANK_TRANSFER"
+                    checked={paymentMethod === 'BANK_TRANSFER'}
+                    onChange={() => setPaymentMethod('BANK_TRANSFER')}
+                  />
+                  Chuyển khoản ngân hàng (VietQR)
+                </label>
+                {paymentMethod === 'BANK_TRANSFER' && (
+                  <p>Ở bước xác nhận tiếp theo sẽ hiện mã QR chuyển khoản. Sau khi đặt hàng xong, bạn có thể ghi phiếu thanh toán và nộp trực tiếp cho Admin trong chat.</p>
+                )}
               </section>
               {error && <p className="auth-error" role="alert">{error}</p>}
               <button className="primary-button auth-submit" type="submit" disabled={quoting || couponLoading}>
@@ -2204,8 +2224,28 @@ function CheckoutPage() {
                 <strong>{useAccountAddress ? user.fullName : form.recipientName} · {useAccountAddress ? user.phone : form.phone}</strong>
                 <span>{orderAddress}</span>
                 {form.customerNote.trim() && <small>Ghi chú: {form.customerNote}</small>}
-                <small>Thanh toán: Thanh toán khi nhận hàng (COD)</small>
+                <small>
+                  Thanh toán: {paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản ngân hàng (VietQR)' : 'Thanh toán khi nhận hàng (COD)'}
+                </small>
               </div>
+              {paymentMethod === 'BANK_TRANSFER' && activeCheckoutQuote && (
+                <div className="checkout-bank-card">
+                  <img
+                    className="checkout-bank-qr"
+                    src={`https://img.vietqr.io/image/MB-0987654321-compact2.png?amount=${Math.round(Number(activeCheckoutQuote.totalAmount || 0))}&addInfo=${encodeURIComponent(`PHONESTORE ${useAccountAddress ? user.phone : form.phone}`)}&accountName=PHONESTORE`}
+                    alt="Mã QR chuyển khoản ngân hàng PhoneStore"
+                  />
+                  <div className="checkout-bank-info">
+                    <strong>Thông tin chuyển khoản ngân hàng</strong>
+                    <span>Ngân hàng: <b>MB Bank</b></span>
+                    <span>Số tài khoản: <b>0987654321</b></span>
+                    <span>Chủ tài khoản: <b>PHONESTORE</b></span>
+                    <span>Số tiền: <b>{formatPrice(activeCheckoutQuote.totalAmount)}</b></span>
+                    <span>Nội dung CK: <b>PHONESTORE {useAccountAddress ? user.phone : form.phone}</b></span>
+                    <small>Sau khi bấm Đặt hàng, bạn có thể ghi phiếu xác nhận chuyển khoản và nộp cho Admin trong chat.</small>
+                  </div>
+                </div>
+              )}
               <div className="checkout-confirm-items">
                 {(activeCheckoutQuote?.lines || items).map((item) => (
                   <article className="checkout-confirm-item" key={item.variantId}>
@@ -2292,7 +2332,7 @@ function CheckoutPage() {
               <span>Tổng</span>
               <strong>{formatPrice(summaryQuote?.totalAmount ?? subtotal)}</strong>
             </div>
-            <p>Miễn phí giao hàng · Thanh toán khi nhận hàng (COD)</p>
+            <p>Miễn phí giao hàng · {paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản ngân hàng' : 'Thanh toán khi nhận hàng (COD)'}</p>
           </section>
         </aside>
       </div>
@@ -2318,6 +2358,7 @@ const ORDERS_PER_PAGE = 2
 
 function OrderHistoryPage() {
   const { user } = useAuth()
+  const location = useLocation()
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -2326,6 +2367,9 @@ function OrderHistoryPage() {
   const [confirmingDeliveryOrderId, setConfirmingDeliveryOrderId] = useState(null)
   const [orderSearch, setOrderSearch] = useState('')
   const [orderPage, setOrderPage] = useState(0)
+  const [bankSlipOrder, setBankSlipOrder] = useState(() => location.state?.bankSlipOrder || null)
+  const [bankSlipForm, setBankSlipForm] = useState({ bankName: '', transactionRef: '', note: '' })
+  const [submittingSlip, setSubmittingSlip] = useState(false)
 
   useEffect(() => {
     if (!user || user.role !== 'CUSTOMER') return undefined
@@ -2424,6 +2468,42 @@ function OrderHistoryPage() {
   )
   const orderPageItems = buildPaginationItems(safeOrderPage, totalOrderPages)
 
+  async function submitBankSlip(event) {
+    event.preventDefault()
+    if (!bankSlipOrder) return
+    const bankName = bankSlipForm.bankName.trim()
+    const transactionRef = bankSlipForm.transactionRef.trim()
+    if (!bankName || !transactionRef) {
+      setError('Vui lòng nhập tên ngân hàng chuyển và mã giao dịch / thời gian chuyển.')
+      return
+    }
+    setSubmittingSlip(true)
+    setError('')
+    setNotice('')
+    try {
+      const slipLines = [
+        '[PHIẾU XÁC NHẬN CHUYỂN KHOẢN]',
+        `• Mã đơn hàng: ${bankSlipOrder.orderNumber}`,
+        `• Số tiền đã chuyển: ${formatPrice(bankSlipOrder.totalAmount)}`,
+        `• Ngân hàng chuyển: ${bankName}`,
+        `• Mã GD / Thời gian: ${transactionRef}`,
+      ]
+      if (bankSlipForm.note.trim()) {
+        slipLines.push(`• Ghi chú: ${bankSlipForm.note.trim()}`)
+      }
+      await apiClient.post('/support/messages', { content: slipLines.join('\n') })
+      notifyNotificationsChanged()
+      setBankSlipOrder(null)
+      setBankSlipForm({ bankName: '', transactionRef: '', note: '' })
+      setNotice('Đã nộp phiếu thanh toán cho Admin trong khung chat Hỗ trợ!')
+      openSupportChat()
+    } catch (requestError) {
+      setError(requestError?.response?.data?.message || 'Không gửi được phiếu thanh toán cho Admin.')
+    } finally {
+      setSubmittingSlip(false)
+    }
+  }
+
   function goToOrderPage(nextPage) {
     setOrderPage(nextPage)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -2466,6 +2546,57 @@ function OrderHistoryPage() {
       {loading && <p className="catalog-message">Đang tải đơn hàng...</p>}
       {error && <p className="catalog-message catalog-message--error" role="alert">{error}</p>}
       {notice && <p className="profile-notice" role="status">{notice}</p>}
+      {bankSlipOrder && (
+        <form className="order-bank-slip-card" onSubmit={submitBankSlip}>
+          <div className="order-bank-slip-head">
+            <div>
+              <strong>Phiếu xác nhận chuyển khoản · {bankSlipOrder.orderNumber}</strong>
+              <p>Điền thông tin giao dịch để nộp trực tiếp cho Admin qua khung chat Hỗ trợ.</p>
+            </div>
+            <button type="button" className="review-action-btn" onClick={() => setBankSlipOrder(null)}>Đóng</button>
+          </div>
+          <div className="order-bank-slip-grid">
+            <label>
+              Số tiền đã chuyển
+              <input readOnly value={formatPrice(bankSlipOrder.totalAmount)} />
+            </label>
+            <label>
+              Ngân hàng / Tài khoản chuyển
+              <input
+                required
+                maxLength={120}
+                value={bankSlipForm.bankName}
+                onChange={(event) => setBankSlipForm((current) => ({ ...current, bankName: event.target.value }))}
+                placeholder="VD: Vietcombank - 0123456789"
+              />
+            </label>
+            <label>
+              Mã giao dịch / Thời gian chuyển
+              <input
+                required
+                maxLength={120}
+                value={bankSlipForm.transactionRef}
+                onChange={(event) => setBankSlipForm((current) => ({ ...current, transactionRef: event.target.value }))}
+                placeholder="VD: FT261207... - 11:35"
+              />
+            </label>
+            <label>
+              Ghi chú thêm (tùy chọn)
+              <input
+                maxLength={200}
+                value={bankSlipForm.note}
+                onChange={(event) => setBankSlipForm((current) => ({ ...current, note: event.target.value }))}
+                placeholder="VD: Đã chuyển đủ tiền đơn hàng"
+              />
+            </label>
+          </div>
+          <div className="order-bank-slip-actions">
+            <button type="submit" className="primary-button" disabled={submittingSlip}>
+              {submittingSlip ? 'Đang gửi...' : 'Nộp phiếu cho Admin trong chat'}
+            </button>
+          </div>
+        </form>
+      )}
       {!loading && !error && orders.length === 0 && (
         <div className="orders-empty">
           <p>Bạn chưa có đơn hàng nào.</p>
@@ -2505,6 +2636,19 @@ function OrderHistoryPage() {
                   <span className={`order-status order-status--${order.status.toLowerCase()}`}>
                     {orderStatusLabels[order.status] || order.status}
                   </span>
+                  {order.channel === 'ONLINE' && order.paymentMethod === 'BANK_TRANSFER' && order.status !== 'CANCELLED' && (
+                    <button
+                      className="order-slip-button"
+                      type="button"
+                      onClick={() => {
+                        setBankSlipOrder(order)
+                        setError('')
+                        window.scrollTo({ top: 0, behavior: 'smooth' })
+                      }}
+                    >
+                      Ghi phiếu gửi Admin
+                    </button>
+                  )}
                   {order.channel === 'ONLINE' && ['PENDING', 'CONFIRMED'].includes(order.status) && (
                     <button
                       className="order-cancel-button"
