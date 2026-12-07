@@ -3969,66 +3969,43 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   margin-right: 0;
 }
 
-.admin-dashboard-kpis .admin-kpi:nth-child(1) {
-  border-left: 4px solid #e96b4b;
-}
-.admin-dashboard-kpis .admin-kpi:nth-child(2) {
-  border-left: 4px solid #16a34a;
-}
-.admin-dashboard-kpis .admin-kpi:nth-child(3) {
-  border-left: 4px solid #4f46e5;
-}
-.admin-dashboard-kpis .admin-kpi:nth-child(4) {
-  border-left: 4px solid #d97706;
-}
 .admin-status-card {
-  border: 1px solid #e5e7eb;
+  background: #fff;
+  border: 1px solid #e6e8ec;
 }
-.admin-status-card--pending {
-  background: #fffbeb;
-  border-color: #fde68a;
+.admin-status-card strong {
+  color: var(--ink);
 }
-.admin-status-card--pending strong,
-.admin-status-card--pending span {
-  color: #b45309;
+.admin-status-card span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #5c6270;
+  font-weight: 600;
 }
-.admin-status-card--confirmed {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+.admin-status-card span::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: #9ca3af;
 }
-.admin-status-card--confirmed strong,
-.admin-status-card--confirmed span {
-  color: #1d4ed8;
+.admin-status-card--pending span::before {
+  background: #f59e0b;
 }
-.admin-status-card--shipped {
-  background: #f5f3ff;
-  border-color: #ddd6fe;
+.admin-status-card--confirmed span::before {
+  background: #3b82f6;
 }
-.admin-status-card--shipped strong,
-.admin-status-card--shipped span {
-  color: #6d28d9;
+.admin-status-card--shipped span::before {
+  background: #8b5cf6;
 }
-.admin-status-card--delivered {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
+.admin-status-card--delivered span::before {
+  background: #10b981;
 }
-.admin-status-card--delivered strong,
-.admin-status-card--delivered span {
-  color: #047857;
+.admin-status-card--completed span::before {
+  background: #0d9488;
 }
-.admin-status-card--completed {
-  background: #f0fdfa;
-  border-color: #99f6e4;
-}
-.admin-status-card--completed strong,
-.admin-status-card--completed span {
-  color: #0f766e;
-}
-.admin-status-card--cancelled {
-  background: #fef2f2;
-  border-color: #fecaca;
-}
-.admin-status-card--cancelled strong,
-.admin-status-card--cancelled span {
-  color: #b91c1c;
+.admin-status-card--cancelled span::before {
+  background: #ef4444;
 }
