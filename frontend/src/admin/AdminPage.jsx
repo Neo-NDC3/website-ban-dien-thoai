@@ -1874,6 +1874,24 @@ export default function AdminPage() {
                 <p>{filteredUsers.length} / {users.length} tài khoản · tài khoản ngừng kích hoạt không thể đăng nhập hoặc dùng JWT đang còn hạn.</p>
               </div>
             </div>
+            <div className="admin-user-stats-grid">
+              {[
+                { role: 'ALL', label: 'Tổng tài khoản', count: users.length, dot: 'all' },
+                { role: 'ADMIN', label: 'Quản trị viên (Admin)', count: users.filter((item) => item.role === 'ADMIN').length, dot: 'admin' },
+                { role: 'EMPLOYEE', label: 'Nhân viên', count: users.filter((item) => item.role === 'EMPLOYEE').length, dot: 'employee' },
+                { role: 'CUSTOMER', label: 'Khách hàng', count: users.filter((item) => item.role === 'CUSTOMER').length, dot: 'customer' },
+              ].map((stat) => (
+                <button
+                  key={stat.role}
+                  type="button"
+                  className={`admin-user-stat-card admin-user-stat-card--${stat.dot}${userRoleFilter === stat.role ? ' is-active' : ''}`}
+                  onClick={() => setUserRoleFilter(stat.role)}
+                >
+                  <strong>{stat.count}</strong>
+                  <span>{stat.label}</span>
+                </button>
+              ))}
+            </div>
             <div className="admin-toolbar">
               <AdminSearchBox
                 storageKey="phonestore.admin.search.users"

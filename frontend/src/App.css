@@ -4055,3 +4055,60 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
 .admin-status-card--delivered .admin-status-bar > div { background: #10b981; }
 .admin-status-card--completed .admin-status-bar > div { background: #0d9488; }
 .admin-status-card--cancelled .admin-status-bar > div { background: #ef4444; }
+
+.admin-user-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.admin-user-stat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 13px 15px;
+  border: 1px solid #e6e8ec;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+.admin-user-stat-card:hover,
+.admin-user-stat-card.is-active {
+  border-color: #e8ad9d;
+  background: #fffaf8;
+}
+.admin-user-stat-card strong {
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+.admin-user-stat-card span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #5c6270;
+  font-size: 12px;
+  font-weight: 600;
+}
+.admin-user-stat-card span::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: #9ca3af;
+}
+.admin-user-stat-card--all span::before { background: #4f46e5; }
+.admin-user-stat-card--admin span::before { background: #ef4444; }
+.admin-user-stat-card--employee span::before { background: #3b82f6; }
+.admin-user-stat-card--customer span::before { background: #10b981; }
+@media (max-width: 760px) {
+  .admin-user-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
