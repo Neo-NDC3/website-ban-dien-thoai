@@ -4357,6 +4357,9 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
 .orders-page {
   width: min(100% - 48px, 940px);
 }
+.checkout-page--wide {
+  width: min(100% - 48px, 980px);
+}
 .orders-page .order-card {
   padding: 18px 20px;
 }
