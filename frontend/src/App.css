@@ -230,7 +230,7 @@ main { flex: 1; display: flex; flex-direction: column; }
 .order-line strong { color: var(--ink); white-space: nowrap; }
 .order-total { display: flex; justify-content: space-between; padding-top: 13px; font-size: 12px; }
 .order-address { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
-.admin-page { width: min(100% - 48px, 1480px); margin: 0 auto; padding: 26px 0 65px; }
+.admin-page { width: min(100% - 64px, 1180px); margin: 0 auto; padding: 26px 0 65px; }
 .admin-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
 .admin-heading .eyebrow { margin-bottom: 5px; }
 .admin-heading h1 { margin: 0; color: var(--ink); font-size: 36px; letter-spacing: -1.5px; }
