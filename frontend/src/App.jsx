@@ -2269,27 +2269,6 @@ function CheckoutPage() {
                   Thanh toán: {paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản ngân hàng (VietQR)' : 'Thanh toán khi nhận hàng (COD)'}
                 </small>
               </div>
-              {paymentMethod === 'BANK_TRANSFER' && activeCheckoutQuote && (
-                <div className="checkout-bank-card">
-                  <img
-                    className="checkout-bank-qr"
-                    src={
-                      paymentSettings.qrImageUrl
-                        || `https://img.vietqr.io/image/MB-${encodeURIComponent(paymentSettings.accountNumber)}-compact2.png?amount=${Math.round(Number(activeCheckoutQuote.totalAmount || 0))}&addInfo=${encodeURIComponent(`PHONESTORE ${useAccountAddress ? user.phone : form.phone}`)}&accountName=${encodeURIComponent(paymentSettings.accountHolder)}`
-                    }
-                    alt="Mã QR chuyển khoản ngân hàng PhoneStore"
-                  />
-                  <div className="checkout-bank-info">
-                    <strong>Thông tin chuyển khoản ngân hàng</strong>
-                    <span>Ngân hàng: <b>{paymentSettings.bankName}</b></span>
-                    <span>Số tài khoản: <b>{paymentSettings.accountNumber}</b></span>
-                    <span>Chủ tài khoản: <b>{paymentSettings.accountHolder}</b></span>
-                    <span>Số tiền: <b>{formatPrice(activeCheckoutQuote.totalAmount)}</b></span>
-                    <span>Nội dung CK: <b>PHONESTORE {useAccountAddress ? user.phone : form.phone}</b></span>
-                    <small>Sau khi bấm Đặt hàng, bạn có thể chụp/chọn ảnh bill và điền phiếu gửi trực tiếp cho Admin trong chat.</small>
-                  </div>
-                </div>
-              )}
               <div className="checkout-confirm-items">
                 {(activeCheckoutQuote?.lines || items).map((item) => (
                   <article className="checkout-confirm-item" key={item.variantId}>
