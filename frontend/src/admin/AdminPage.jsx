@@ -913,12 +913,6 @@ export default function AdminPage() {
               <div><span>Đơn tính doanh thu</span><strong>{revenue?.totalOrders ?? 0}</strong></div>
             </div>
           </section>
-
-          <section className="admin-panel">
-            <div className="admin-panel-heading"><div><h2>Đơn hàng gần đây</h2><p>Cập nhật trạng thái giao hàng.</p></div></div>
-            <OrderTable orders={orders.slice(0, 5)} working={working} onUpdate={updateOrderStatus} />
-            <button className="admin-secondary-button" type="button" onClick={() => selectTab('orders')}>Xem tất cả đơn hàng</button>
-          </section>
         </div>
       )}
 
