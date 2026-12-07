@@ -232,6 +232,7 @@ function HomePage({ apiStatus }) {
         </div>
       </section>
       <HomeRecommendations />
+      <HomeAccessoryRecommendations />
       <HomeBuyingGuide />
     </>
   )
@@ -245,7 +246,27 @@ const quickSuggestionItems = [
   { label: 'Phụ kiện', keyword: '', path: '/accessories' },
 ]
 
-function HomeRecommendations() {
+const quickAccessorySuggestionItems = [
+  { label: 'Ốp lưng', keyword: 'Ốp lưng', path: '/accessories' },
+  { label: 'Tai nghe', keyword: 'Tai nghe', path: '/accessories' },
+  { label: 'Sạc', keyword: 'Sạc', path: '/accessories' },
+  { label: 'Cáp', keyword: 'Cáp', path: '/accessories' },
+  { label: 'Anker', keyword: 'Anker', path: '/accessories' },
+  { label: 'Baseus', keyword: 'Baseus', path: '/accessories' },
+]
+
+function HomeProductCarousel({
+  productType,
+  eyebrow,
+  title,
+  subtitle,
+  viewAllPath,
+  quickItems,
+  loadingText,
+  errorText,
+  emptyText,
+  showBrands = false,
+}) {
   const [products, setProducts] = useState([])
   const [brands, setBrands] = useState([])
   const [loading, setLoading] = useState(true)
@@ -258,24 +279,26 @@ function HomeRecommendations() {
     const controller = new AbortController()
     Promise.all([
       apiClient.get('/products', {
-        params: { page: 0, size: 10, sort: 'newest', productType: 'PHONE' },
+        params: { page: 0, size: 10, sort: 'newest', productType },
         signal: controller.signal,
       }),
-      apiClient.get('/brands', { signal: controller.signal }).catch(() => ({ data: [] })),
+      showBrands
+        ? apiClient.get('/brands', { signal: controller.signal }).catch(() => ({ data: [] }))
+        : Promise.resolve({ data: [] }),
     ])
       .then(([productsResult, brandsResult]) => {
         setProducts(productsResult.data.content)
         setBrands(brandsResult.data || [])
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError('Không tải được gợi ý điện thoại. Vui lòng kiểm tra kết nối.')
+        if (!controller.signal.aborted) setError(errorText)
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
       })
 
     return () => controller.abort()
-  }, [])
+  }, [productType, showBrands, errorText])
 
   function syncCarouselControls() {
     const track = trackRef.current
@@ -301,13 +324,13 @@ function HomeRecommendations() {
     <section className="recommendations">
       <div className="recommendation-heading">
         <div>
-          <p className="eyebrow">PHONESTORE GỢI Ý</p>
-          <h2>Gợi ý cho bạn</h2>
-          <p>10 mẫu điện thoại nổi bật hàng đầu tại cửa hàng · bấm mũi tên để trượt sang xem thêm.</p>
+          <p className="eyebrow">{eyebrow}</p>
+          <h2>{title}</h2>
+          <p>{subtitle}</p>
         </div>
         <div className="recommendation-heading-actions">
           {products.length > 0 && (
-            <div className="recommendation-arrows" aria-label="Điều hướng danh sách gợi ý">
+            <div className="recommendation-arrows" aria-label={`Điều hướng ${title}`}>
               <button
                 type="button"
                 className="carousel-arrow"
@@ -328,11 +351,11 @@ function HomeRecommendations() {
               </button>
             </div>
           )}
-          <NavLink className="text-link recommendation-all" to="/products">Xem tất cả</NavLink>
+          <NavLink className="text-link recommendation-all" to={viewAllPath}>Xem tất cả</NavLink>
         </div>
       </div>
-      <div className="home-suggestion-strip" aria-label="Gợi ý nhanh dòng máy và thương hiệu">
-        {quickSuggestionItems.map((item) => (
+      <div className="home-suggestion-strip" aria-label={`Gợi ý nhanh ${title}`}>
+        {quickItems.map((item) => (
           <NavLink
             key={item.label}
             className="home-suggestion-chip"
@@ -341,7 +364,7 @@ function HomeRecommendations() {
             {item.label}
           </NavLink>
         ))}
-        {brands.slice(0, 6).map((brand) => (
+        {showBrands && brands.slice(0, 6).map((brand) => (
           <NavLink
             key={brand.id}
             className="home-suggestion-chip home-suggestion-chip--brand"
@@ -351,10 +374,10 @@ function HomeRecommendations() {
           </NavLink>
         ))}
       </div>
-      {loading && <p className="catalog-message">Đang tải gợi ý điện thoại...</p>}
+      {loading && <p className="catalog-message">{loadingText}</p>}
       {error && <p className="catalog-message catalog-message--error" role="alert">{error}</p>}
       {!loading && !error && products.length === 0 && (
-        <p className="catalog-message">Chưa có điện thoại để gợi ý. Hãy thêm sản phẩm trong trang Quản trị.</p>
+        <p className="catalog-message">{emptyText}</p>
       )}
       {!error && products.length > 0 && (
         <div className="recommendation-carousel">
@@ -368,6 +391,39 @@ function HomeRecommendations() {
         </div>
       )}
     </section>
+  )
+}
+
+function HomeRecommendations() {
+  return (
+    <HomeProductCarousel
+      productType="PHONE"
+      eyebrow="PHONESTORE GỢI Ý"
+      title="Gợi ý cho bạn"
+      subtitle="10 mẫu điện thoại nổi bật hàng đầu tại cửa hàng · bấm mũi tên để trượt sang xem thêm."
+      viewAllPath="/products"
+      quickItems={quickSuggestionItems}
+      loadingText="Đang tải gợi ý điện thoại..."
+      errorText="Không tải được gợi ý điện thoại. Vui lòng kiểm tra kết nối."
+      emptyText="Chưa có điện thoại để gợi ý. Hãy thêm sản phẩm trong trang Quản trị."
+      showBrands
+    />
+  )
+}
+
+function HomeAccessoryRecommendations() {
+  return (
+    <HomeProductCarousel
+      productType="ACCESSORY"
+      eyebrow="PHỤ KIỆN ĐỀ XUẤT"
+      title="Phụ kiện gợi ý"
+      subtitle="10 mẫu phụ kiện nổi bật đi kèm điện thoại · bấm mũi tên để trượt sang xem thêm."
+      viewAllPath="/accessories"
+      quickItems={quickAccessorySuggestionItems}
+      loadingText="Đang tải gợi ý phụ kiện..."
+      errorText="Không tải được gợi ý phụ kiện. Vui lòng kiểm tra kết nối."
+      emptyText="Chưa có phụ kiện để gợi ý. Hãy thêm phụ kiện trong trang Quản trị."
+    />
   )
 }
 
