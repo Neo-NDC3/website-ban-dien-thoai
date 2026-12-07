@@ -31,7 +31,11 @@ function StoreLayout({ apiStatus }) {
   function submitSearch(event) {
     event.preventDefault()
     const keyword = searchQuery.trim()
-    const catalogPath = location.pathname === '/accessories' ? '/accessories' : '/products'
+    const catalogPath = location.pathname === '/accessories'
+      ? '/accessories'
+      : location.pathname === '/used-phones'
+        ? '/used-phones'
+        : '/products'
     navigate(keyword ? `${catalogPath}?keyword=${encodeURIComponent(keyword)}` : catalogPath)
   }
 
@@ -96,6 +100,7 @@ function StoreLayout({ apiStatus }) {
         <nav className="main-nav" aria-label="Điều hướng chính">
           <NavLink to="/" end>Trang chủ</NavLink>
           <NavLink to="/products">Điện thoại</NavLink>
+          <NavLink to="/used-phones">Điện thoại cũ</NavLink>
           <NavLink to="/accessories">Phụ kiện</NavLink>
           {user?.role === 'ADMIN'
             ? <>
@@ -116,6 +121,7 @@ function StoreLayout({ apiStatus }) {
         <Routes>
           <Route path="/" element={<HomePage apiStatus={apiStatus} />} />
           <Route path="/products" element={<CatalogPage key={`${location.pathname}${location.search}`} productType="PHONE" />} />
+          <Route path="/used-phones" element={<CatalogPage key={`${location.pathname}${location.search}`} productType="USED_PHONE" />} />
           <Route path="/accessories" element={<CatalogPage key={`${location.pathname}${location.search}`} productType="ACCESSORY" />} />
           <Route path="/products/:id" element={<ProductDetailPage />} />
           <Route path="/cart" element={<CartPage />} />
@@ -158,6 +164,7 @@ function StoreLayout({ apiStatus }) {
             <h3>KHÁM PHÁ</h3>
             <ul>
               <li><NavLink to="/products">Điện thoại chính hãng</NavLink></li>
+              <li><NavLink to="/used-phones">Điện thoại cũ giá tốt</NavLink></li>
               <li><NavLink to="/accessories">Phụ kiện công nghệ</NavLink></li>
               <li><NavLink to="/products?sort=newest">Sản phẩm mới nhất</NavLink></li>
               <li><NavLink to="/promotions">Ưu đãi &amp; Mã giảm giá</NavLink></li>
@@ -232,6 +239,7 @@ function HomePage({ apiStatus }) {
         </div>
       </section>
       <HomeRecommendations />
+      <HomeUsedPhoneRecommendations />
       <HomeAccessoryRecommendations />
       <HomeBuyingGuide />
     </>
@@ -411,6 +419,29 @@ function HomeRecommendations() {
   )
 }
 
+const quickUsedPhoneSuggestionItems = [
+  { label: 'iPhone cũ', keyword: 'iPhone', path: '/used-phones' },
+  { label: 'Samsung cũ', keyword: 'Samsung', path: '/used-phones' },
+  { label: 'Xiaomi cũ', keyword: 'Xiaomi', path: '/used-phones' },
+  { label: 'Realme cũ', keyword: 'Realme', path: '/used-phones' },
+]
+
+function HomeUsedPhoneRecommendations() {
+  return (
+    <HomeProductCarousel
+      productType="USED_PHONE"
+      eyebrow="TIẾT KIỆM · CHẤT LƯỢNG"
+      title="Điện thoại cũ gợi ý"
+      subtitle="10 mẫu điện thoại cũ đã kiểm tra kỹ lưỡng · bấm mũi tên để trượt sang xem thêm."
+      viewAllPath="/used-phones"
+      quickItems={quickUsedPhoneSuggestionItems}
+      loadingText="Đang tải gợi ý điện thoại cũ..."
+      errorText="Không tải được gợi ý điện thoại cũ. Vui lòng kiểm tra kết nối."
+      emptyText="Chưa có điện thoại cũ để gợi ý. Hãy thêm sản phẩm loại Điện thoại cũ trong trang Quản trị."
+    />
+  )
+}
+
 function HomeAccessoryRecommendations() {
   return (
     <HomeProductCarousel
@@ -480,7 +511,9 @@ function ProductCard({ product }) {
     ? (cartItems.find((item) => item.variantId === defaultVariant.id)?.quantity ?? 0)
     : 0
   const remainingStock = defaultVariant ? Math.max(0, defaultVariant.stock - inCartQuantity) : 0
-  const badgeLabel = product.category?.name || product.brand?.name
+  const badgeLabel = product.productType === 'USED_PHONE'
+    ? 'Điện thoại cũ'
+    : (product.category?.name || product.brand?.name)
 
   function handleAddToCart() {
     if (!inStock || !defaultVariant) return
@@ -742,10 +775,12 @@ function CatalogPage({ productType }) {
       <div className="catalog-heading">
         <div>
           <p className="eyebrow">CỬA HÀNG PHONESTORE</p>
-          <h1>{productType === 'ACCESSORY' ? 'Phụ kiện' : 'Điện thoại'}</h1>
+          <h1>{productType === 'ACCESSORY' ? 'Phụ kiện' : productType === 'USED_PHONE' ? 'Điện thoại cũ' : 'Điện thoại'}</h1>
           <p>{productType === 'ACCESSORY'
             ? 'Chọn sạc, tai nghe và phụ kiện phù hợp với thiết bị của bạn.'
-            : 'Chọn thiết bị phù hợp với phong cách và nhu cầu của bạn.'}</p>
+            : productType === 'USED_PHONE'
+              ? 'Chọn điện thoại cũ chất lượng, đã kiểm tra kỹ lưỡng và bảo hành rõ ràng.'
+              : 'Chọn thiết bị phù hợp với phong cách và nhu cầu của bạn.'}</p>
         </div>
         {!loading && !error && (
           <p className="catalog-result-count">
@@ -983,8 +1018,16 @@ function ProductDetailPage() {
     )
   }
 
-  const catalogBasePath = product.productType === 'ACCESSORY' ? '/accessories' : '/products'
-  const catalogLabel = product.productType === 'ACCESSORY' ? 'Phụ kiện' : 'Điện thoại'
+  const catalogBasePath = product.productType === 'ACCESSORY'
+    ? '/accessories'
+    : product.productType === 'USED_PHONE'
+      ? '/used-phones'
+      : '/products'
+  const catalogLabel = product.productType === 'ACCESSORY'
+    ? 'Phụ kiện'
+    : product.productType === 'USED_PHONE'
+      ? 'Điện thoại cũ'
+      : 'Điện thoại'
 
   return (
     <section className="product-detail">

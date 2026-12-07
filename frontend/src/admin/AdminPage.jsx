@@ -1290,7 +1290,7 @@ export default function AdminPage() {
                 />
               </label>
               <label>Model<input maxLength={100} value={newProduct.model} onChange={(event) => setNewProduct({ ...newProduct, model: event.target.value })} /></label>
-              <label>Loại sản phẩm<select required value={newProduct.productType} onChange={(event) => setNewProduct({ ...newProduct, productType: event.target.value })}><option value="PHONE">Điện thoại</option><option value="ACCESSORY">Phụ kiện</option></select></label>
+              <label>Loại sản phẩm<select required value={newProduct.productType} onChange={(event) => setNewProduct({ ...newProduct, productType: event.target.value })}><option value="PHONE">Điện thoại</option><option value="USED_PHONE">Điện thoại cũ</option><option value="ACCESSORY">Phụ kiện</option></select></label>
               <label className="admin-full-width">
                 {newProduct.productType === 'ACCESSORY' ? 'Ảnh phụ kiện' : 'Ảnh điện thoại'}
                 <input ref={newProductImageInputRef} type="file" accept="image/jpeg,image/png" onChange={(event) => setNewProductImage(event.target.files?.[0] || null)} />
@@ -1304,7 +1304,7 @@ export default function AdminPage() {
               </label>
               <label>Thương hiệu<select required value={newProduct.brandId} onChange={(event) => setNewProduct({ ...newProduct, brandId: event.target.value })}><option value="">Chọn thương hiệu</option>{brands.filter((brand) => brand.active).map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
               <label>Danh mục<select required value={newProduct.categoryId} onChange={(event) => setNewProduct({ ...newProduct, categoryId: event.target.value })}><option value="">Chọn danh mục</option>{categories.filter((category) => category.active).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-              <label className="admin-full-width">Giới thiệu & thông số kỹ thuật<textarea maxLength={3000} rows={5} placeholder={newProduct.productType === 'ACCESSORY' ? 'Công suất:\nChuẩn kết nối:\nThiết bị tương thích:\nBảo hành:' : 'Điểm nổi bật:\nMàn hình:\nCamera:\nPin:\nBảo hành:'} value={newProduct.description} onChange={(event) => setNewProduct({ ...newProduct, description: event.target.value })} /><span className="admin-help-text">Chỉ nhập thông tin đã xác minh. Mỗi ý một dòng; nội dung sẽ hiển thị công khai trên trang sản phẩm, tối đa 3000 ký tự.</span></label>
+              <label className="admin-full-width">Giới thiệu & thông số kỹ thuật<textarea maxLength={3000} rows={5} placeholder={newProduct.productType === 'ACCESSORY' ? 'Công suất:\nChuẩn kết nối:\nThiết bị tương thích:\nBảo hành:' : newProduct.productType === 'USED_PHONE' ? 'Tình trạng máy (VD: 99%, nguyên zin):\nPin:\nMàn hình:\nCamera:\nBảo hành:' : 'Điểm nổi bật:\nMàn hình:\nCamera:\nPin:\nBảo hành:'} value={newProduct.description} onChange={(event) => setNewProduct({ ...newProduct, description: event.target.value })} /><span className="admin-help-text">Chỉ nhập thông tin đã xác minh. Mỗi ý một dòng; nội dung sẽ hiển thị công khai trên trang sản phẩm, tối đa 3000 ký tự.</span></label>
               <button className="primary-button" type="submit" disabled={working || !brands.some((brand) => brand.active) || !categories.some((category) => category.active)}>Tạo sản phẩm</button>
             </form>
           </section>
@@ -1352,7 +1352,6 @@ export default function AdminPage() {
             <div className="admin-product-list">
               {filteredProducts.map((product) => {
                 const totalStock = product.variants.reduce((total, variant) => total + Number(variant.stock || 0), 0)
-                const isAccessory = product.productType === 'ACCESSORY'
                 return (
                   <div
                     className="admin-product admin-product--row"
@@ -1376,7 +1375,7 @@ export default function AdminPage() {
                         </span>
                         <div className="admin-product-title-copy">
                           <h3>{product.name}</h3>
-                          <span>{isAccessory ? 'Phụ kiện' : 'Điện thoại'} · {product.brandName} · {product.categoryName}</span>
+                          <span>{product.productType === 'ACCESSORY' ? 'Phụ kiện' : product.productType === 'USED_PHONE' ? 'Điện thoại cũ' : 'Điện thoại'} · {product.brandName} · {product.categoryName}</span>
                         </div>
                       </div>
                       <div className="admin-product-indicators">
@@ -1417,7 +1416,7 @@ export default function AdminPage() {
                     <div>
                       <p className="eyebrow">CHỈNH SỬA SẢN PHẨM</p>
                       <h2 id="admin-product-modal-title">{editingProduct.name}</h2>
-                      <span>{isAccessory ? 'Phụ kiện' : 'Điện thoại'} · {editingProduct.brandName} · {editingProduct.categoryName}</span>
+                      <span>{editingProduct.productType === 'ACCESSORY' ? 'Phụ kiện' : editingProduct.productType === 'USED_PHONE' ? 'Điện thoại cũ' : 'Điện thoại'} · {editingProduct.brandName} · {editingProduct.categoryName}</span>
                     </div>
                     <div className="admin-modal-header-actions">
                       <button
@@ -1448,7 +1447,7 @@ export default function AdminPage() {
                       <label>Tên<input required maxLength={180} value={editingProduct.name} onChange={(event) => updateProduct(editingProduct.id, 'name', event.target.value)} /></label>
                       <label>Slug<input required maxLength={200} value={editingProduct.slug} onChange={(event) => updateProduct(editingProduct.id, 'slug', event.target.value)} /></label>
                       <label>Model<input maxLength={100} value={editingProduct.model || ''} onChange={(event) => updateProduct(editingProduct.id, 'model', event.target.value)} /></label>
-                      <label>Loại sản phẩm<select required value={editingProduct.productType} onChange={(event) => updateProduct(editingProduct.id, 'productType', event.target.value)}><option value="PHONE">Điện thoại</option><option value="ACCESSORY">Phụ kiện</option></select></label>
+                      <label>Loại sản phẩm<select required value={editingProduct.productType} onChange={(event) => updateProduct(editingProduct.id, 'productType', event.target.value)}><option value="PHONE">Điện thoại</option><option value="USED_PHONE">Điện thoại cũ</option><option value="ACCESSORY">Phụ kiện</option></select></label>
                       <label>Thương hiệu<select value={editingProduct.brandId} onChange={(event) => updateProduct(editingProduct.id, 'brandId', event.target.value)}>{availableBrands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}{brand.active ? '' : ' (Đã ngừng)'}</option>)}</select></label>
                       <label>Danh mục<select value={editingProduct.categoryId} onChange={(event) => updateProduct(editingProduct.id, 'categoryId', event.target.value)}>{availableCategories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.active ? '' : ' (Đã ngừng)'}</option>)}</select></label>
                       <div className="admin-product-split">
@@ -1623,6 +1622,7 @@ export default function AdminPage() {
             >
               <option value="ALL">Tất cả loại SP</option>
               <option value="PHONE">Điện thoại</option>
+              <option value="USED_PHONE">Điện thoại cũ</option>
               <option value="ACCESSORY">Phụ kiện</option>
             </select>
             <select
