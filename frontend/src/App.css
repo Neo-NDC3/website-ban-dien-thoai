@@ -3942,3 +3942,12 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
   font-size: 12px;
   outline-color: #e8ad9d;
 }
+
+.admin-product-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-product-cell .admin-rank {
+  margin-right: 0;
+}

@@ -47,6 +47,8 @@ export function buildDashboardStats({ orders, users, products }) {
 
   const sortedCustomers = [...customerTotals.values()]
     .sort((left, right) => right.totalSpend - left.totalSpend || right.orderCount - left.orderCount)
+  const sortedProducts = [...productTotals.values()]
+    .sort((left, right) => right.quantity - left.quantity || right.revenue - left.revenue)
 
   return {
     totalOrders: orders.length,
@@ -54,9 +56,8 @@ export function buildDashboardStats({ orders, users, products }) {
     activeProductCount: products.filter((product) => product.active).length,
     statusCounts,
     customerSpendings: sortedCustomers,
+    productSales: sortedProducts,
     topCustomers: sortedCustomers.slice(0, 10),
-    topProducts: [...productTotals.values()]
-      .sort((left, right) => right.quantity - left.quantity || right.revenue - left.revenue)
-      .slice(0, 5),
+    topProducts: sortedProducts.slice(0, 5),
   }
 }

@@ -160,6 +160,8 @@ export default function AdminPage() {
   const [orderChannelFilter, setOrderChannelFilter] = useState('ALL')
   const [customerSpendingQuery, setCustomerSpendingQuery] = useState('')
   const [customerSpendingPage, setCustomerSpendingPage] = useState(0)
+  const [productSalesQuery, setProductSalesQuery] = useState('')
+  const [productSalesPage, setProductSalesPage] = useState(0)
   const [userQuery, setUserQuery] = useState('')
   const [userRoleFilter, setUserRoleFilter] = useState('ALL')
   const [taxonomyTab, setTaxonomyTab] = useState('brands')
@@ -529,6 +531,18 @@ export default function AdminPage() {
     safeCustomerSpendingPage * CUSTOMER_SPENDING_PER_PAGE,
     (safeCustomerSpendingPage + 1) * CUSTOMER_SPENDING_PER_PAGE,
   )
+  const productSalesSearch = productSalesQuery.trim().toLocaleLowerCase()
+  const filteredProductSales = productSalesSearch
+    ? dashboardStats.productSales.filter((product) =>
+      String(product.productName || '').toLocaleLowerCase().includes(productSalesSearch))
+    : dashboardStats.productSales
+  const PRODUCT_SALES_PER_PAGE = 5
+  const totalProductSalesPages = Math.max(1, Math.ceil(filteredProductSales.length / PRODUCT_SALES_PER_PAGE))
+  const safeProductSalesPage = Math.min(productSalesPage, totalProductSalesPages - 1)
+  const visibleProductSales = filteredProductSales.slice(
+    safeProductSalesPage * PRODUCT_SALES_PER_PAGE,
+    (safeProductSalesPage + 1) * PRODUCT_SALES_PER_PAGE,
+  )
   const dashboardStatuses = ['PENDING', 'CONFIRMED', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'CANCELLED']
 
   const normalizedProductQuery = productQuery.trim().toLowerCase()
@@ -768,27 +782,107 @@ export default function AdminPage() {
             </section>
 
             <section className="admin-panel">
-              <div className="admin-panel-heading">
-                <div><h2>Sản phẩm bán chạy</h2><p>Xếp theo số lượng trong đơn đã giao hoặc hoàn tất.</p></div>
+              <div className="admin-panel-heading admin-spending-heading">
+                <div>
+                  <h2>Bảng sản phẩm đã bán</h2>
+                  <p>Tổng hợp sản phẩm trong đơn đã giao hoặc hoàn tất tại quầy.</p>
+                </div>
+                {dashboardStats.productSales.length > 0 && (
+                  <div className="admin-spending-search">
+                    <input
+                      type="search"
+                      aria-label="Tìm kiếm tên sản phẩm đã bán"
+                      placeholder="Tìm tên sản phẩm..."
+                      value={productSalesQuery}
+                      onChange={(event) => {
+                        setProductSalesQuery(event.target.value)
+                        setProductSalesPage(0)
+                      }}
+                    />
+                    {productSalesQuery && (
+                      <button
+                        type="button"
+                        className="orders-search-clear"
+                        onClick={() => {
+                          setProductSalesQuery('')
+                          setProductSalesPage(0)
+                        }}
+                      >
+                        Xóa
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-              {dashboardStats.topProducts.length > 0 ? (
-                <ol className="admin-product-ranking">
-                  {dashboardStats.topProducts.map((product, index) => (
-                    <li key={product.productName}>
-                      <span className="admin-rank">#{index + 1}</span>
-                      <span className="admin-ranking-image">
-                        {product.imageUrl
-                          ? <img src={product.imageUrl} alt="" loading="lazy" />
-                          : <span aria-hidden="true">P</span>}
+              {dashboardStats.productSales.length > 0 ? (
+                filteredProductSales.length > 0 ? (
+                  <>
+                    <div className="admin-customer-table-wrap">
+                      <table className="admin-customer-table">
+                        <thead><tr><th>Sản phẩm</th><th>Đã bán</th><th>Doanh thu</th></tr></thead>
+                        <tbody>
+                          {visibleProductSales.map((product, index) => (
+                            <tr key={product.productName}>
+                              <td>
+                                <div className="admin-product-cell">
+                                  <span className="admin-rank">
+                                    #{safeProductSalesPage * PRODUCT_SALES_PER_PAGE + index + 1}
+                                  </span>
+                                  <span className="admin-ranking-image">
+                                    {product.imageUrl
+                                      ? <img src={product.imageUrl} alt="" loading="lazy" />
+                                      : <span aria-hidden="true">P</span>}
+                                  </span>
+                                  <span>{product.productName}</span>
+                                </div>
+                              </td>
+                              <td>{product.quantity}</td>
+                              <td className="admin-ranking-value">{formatPrice(product.revenue)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <nav className="reviews-pagination" aria-label="Phân trang bảng sản phẩm đã bán">
+                      <button
+                        type="button"
+                        className="reviews-page-arrow"
+                        aria-label="Trang trước"
+                        disabled={safeProductSalesPage === 0}
+                        onClick={() => setProductSalesPage(safeProductSalesPage - 1)}
+                      >
+                        ‹
+                      </button>
+                      <div className="reviews-page-list">
+                        {Array.from({ length: totalProductSalesPages }, (_, pageIndex) => (
+                          <button
+                            key={pageIndex}
+                            type="button"
+                            className={`reviews-page-num${pageIndex === safeProductSalesPage ? ' is-active' : ''}`}
+                            aria-current={pageIndex === safeProductSalesPage ? 'page' : undefined}
+                            onClick={() => setProductSalesPage(pageIndex)}
+                          >
+                            {pageIndex + 1}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="reviews-page-arrow"
+                        aria-label="Trang sau"
+                        disabled={safeProductSalesPage >= totalProductSalesPages - 1}
+                        onClick={() => setProductSalesPage(safeProductSalesPage + 1)}
+                      >
+                        ›
+                      </button>
+                      <span className="reviews-page-info">
+                        Trang {safeProductSalesPage + 1}/{totalProductSalesPages} · {filteredProductSales.length} sản phẩm
                       </span>
-                      <span className="admin-ranking-product-copy">
-                        <strong>{product.productName}</strong>
-                        <span>{product.quantity} sản phẩm đã bán</span>
-                      </span>
-                      <strong className="admin-ranking-value">{formatPrice(product.revenue)}</strong>
-                    </li>
-                  ))}
-                </ol>
+                    </nav>
+                  </>
+                ) : (
+                  <p className="admin-empty-ranking">Không tìm thấy sản phẩm nào khớp với "{productSalesQuery.trim()}".</p>
+                )
               ) : <p className="admin-empty-ranking">Chưa có sản phẩm bán thành công.</p>}
             </section>
           </div>
