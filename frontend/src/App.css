@@ -4129,6 +4129,41 @@ main > section { animation: page-arrive .55s cubic-bezier(.2, .75, .25, 1) both;
 .admin-catalog-top-grid .admin-taxonomy-form {
   grid-template-columns: 1fr;
 }
+.admin-catalog-top-grid .admin-taxonomy-table-wrap {
+  max-height: none;
+  overflow: visible;
+}
+.admin-catalog-top-grid .admin-taxonomy-table {
+  min-width: 0;
+  width: 100%;
+  font-size: 11.5px;
+}
+.admin-catalog-top-grid .admin-taxonomy-table thead th {
+  position: static;
+  padding: 8px 6px;
+  font-size: 9.5px;
+  white-space: normal;
+  line-height: 1.25;
+}
+.admin-catalog-top-grid .admin-taxonomy-table tbody td {
+  padding: 6px;
+}
+.admin-catalog-top-grid .admin-taxonomy-table input {
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 7px;
+  font-size: 11.5px;
+}
+.admin-catalog-top-grid .admin-taxonomy-inline-actions {
+  gap: 4px;
+}
+.admin-catalog-top-grid .admin-taxonomy-inline-actions button {
+  padding: 5px 8px;
+  font-size: 11px;
+}
+.admin-catalog-top-grid .admin-taxonomy-state {
+  font-size: 10.5px;
+}
 @media (max-width: 1024px) {
   .admin-catalog-top-grid {
     grid-template-columns: 1fr;
