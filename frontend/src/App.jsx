@@ -2232,7 +2232,25 @@ function CheckoutPage() {
                   Chuyển khoản ngân hàng (VietQR)
                 </label>
                 {paymentMethod === 'BANK_TRANSFER' && (
-                  <p>Ở bước xác nhận tiếp theo sẽ hiện mã QR chuyển khoản. Sau khi đặt hàng xong, bạn có thể ghi phiếu thanh toán và nộp trực tiếp cho Admin trong chat.</p>
+                  <div className="checkout-bank-card">
+                    <img
+                      className="checkout-bank-qr"
+                      src={
+                        paymentSettings.qrImageUrl
+                          || `https://img.vietqr.io/image/MB-${encodeURIComponent(paymentSettings.accountNumber)}-compact2.png?amount=${Math.round(Number(activeCheckoutQuote?.totalAmount ?? activeCouponQuote?.totalAmount ?? subtotal))}&addInfo=${encodeURIComponent(`PHONESTORE ${useAccountAddress ? user.phone : form.phone}`)}&accountName=${encodeURIComponent(paymentSettings.accountHolder)}`
+                      }
+                      alt="Mã QR chuyển khoản ngân hàng PhoneStore"
+                    />
+                    <div className="checkout-bank-info">
+                      <strong>Thông tin chuyển khoản ngân hàng</strong>
+                      <span>Ngân hàng: <b>{paymentSettings.bankName}</b></span>
+                      <span>Số tài khoản: <b>{paymentSettings.accountNumber}</b></span>
+                      <span>Chủ tài khoản: <b>{paymentSettings.accountHolder}</b></span>
+                      <span>Số tiền: <b>{formatPrice(activeCheckoutQuote?.totalAmount ?? activeCouponQuote?.totalAmount ?? subtotal)}</b></span>
+                      <span>Nội dung CK: <b>PHONESTORE {useAccountAddress ? user.phone : form.phone}</b></span>
+                      <small>Sau khi đặt hàng xong, bạn có thể chụp/chọn ảnh bill và nộp cho Admin trong chat.</small>
+                    </div>
+                  </div>
                 )}
               </section>
               {error && <p className="auth-error" role="alert">{error}</p>}
