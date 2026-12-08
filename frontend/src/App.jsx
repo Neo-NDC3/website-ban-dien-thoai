@@ -238,6 +238,11 @@ function HomePage({ apiStatus }) {
           <span>{apiStatus.detail}</span>
         </div>
       </section>
+      {apiStatus.state === 'checking' && (
+        <div className="cold-start-notice" role="status" aria-live="polite">
+          <strong>Lưu ý:</strong> Máy chủ đang khởi động, lần tải dữ liệu đầu tiên có thể mất khoảng <strong>30–60 giây</strong>. Vui lòng đợi trong giây lát...
+        </div>
+      )}
       <HomeRecommendations />
       <HomeUsedPhoneRecommendations />
       <HomeAccessoryRecommendations />
@@ -877,7 +882,11 @@ function CatalogPage({ productType }) {
 
         <div className="catalog-results">
           {error && <p className="catalog-message catalog-message--error" role="alert">{error}</p>}
-          {loading && <p className="catalog-message">Đang tải sản phẩm...</p>}
+          {loading && (
+            <p className="catalog-message">
+              Đang tải sản phẩm... (lần tải đầu tiên có thể mất khoảng 30–60 giây để khởi động máy chủ)
+            </p>
+          )}
           {!loading && !error && products.length === 0 && (
             <p className="catalog-message">Chưa có sản phẩm phù hợp. Hãy thử thay đổi bộ lọc.</p>
           )}
@@ -3086,7 +3095,7 @@ function App() {
   const [apiStatus, setApiStatus] = useState({
     state: 'checking',
     label: 'đang kiểm tra',
-    detail: 'Đang kết nối dịch vụ...',
+    detail: 'Đang kết nối máy chủ (lần đầu có thể mất 30–60 giây)...',
   })
 
   useEffect(() => {
