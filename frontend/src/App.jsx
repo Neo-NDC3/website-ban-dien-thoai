@@ -263,6 +263,32 @@ const quickAccessorySuggestionItems = [
   { label: 'Baseus', keyword: 'Baseus', path: '/accessories' },
 ]
 
+const HOME_CACHE_PREFIX = 'phonestore.home_carousel.v1.'
+
+function readHomeCarouselCache(productType) {
+  try {
+    const raw = window.sessionStorage.getItem(`${HOME_CACHE_PREFIX}${productType}`)
+    const parsed = raw ? JSON.parse(raw) : null
+    if (parsed && Array.isArray(parsed.products)) {
+      return { products: parsed.products, brands: Array.isArray(parsed.brands) ? parsed.brands : [] }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null
+}
+
+function writeHomeCarouselCache(productType, products, brands) {
+  try {
+    window.sessionStorage.setItem(
+      `${HOME_CACHE_PREFIX}${productType}`,
+      JSON.stringify({ products, brands }),
+    )
+  } catch {
+    // Ignore quota errors
+  }
+}
+
 function HomeProductCarousel({
   productType,
   eyebrow,
@@ -275,9 +301,10 @@ function HomeProductCarousel({
   emptyText,
   showBrands = false,
 }) {
-  const [products, setProducts] = useState([])
-  const [brands, setBrands] = useState([])
-  const [loading, setLoading] = useState(true)
+  const initialCache = readHomeCarouselCache(productType)
+  const [products, setProducts] = useState(() => initialCache?.products ?? [])
+  const [brands, setBrands] = useState(() => initialCache?.brands ?? [])
+  const [loading, setLoading] = useState(() => !initialCache)
   const [error, setError] = useState('')
   const [canScrollPrev, setCanScrollPrev] = useState(false)
   const [canScrollNext, setCanScrollNext] = useState(false)
@@ -295,11 +322,17 @@ function HomeProductCarousel({
         : Promise.resolve({ data: [] }),
     ])
       .then(([productsResult, brandsResult]) => {
-        setProducts(productsResult.data.content)
-        setBrands(brandsResult.data || [])
+        const nextProducts = productsResult.data.content || []
+        const nextBrands = brandsResult.data || []
+        setProducts(nextProducts)
+        setBrands(nextBrands)
+        setError('')
+        writeHomeCarouselCache(productType, nextProducts, nextBrands)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(errorText)
+        if (!controller.signal.aborted && !readHomeCarouselCache(productType)) {
+          setError(errorText)
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)

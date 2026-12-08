@@ -2,7 +2,10 @@ package com.phonestore.catalog.controller;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +29,10 @@ import jakarta.validation.constraints.Min;
 @RequestMapping("/api")
 public class ProductCatalogController {
 
+    private static final CacheControl CATALOG_CACHE = CacheControl.maxAge(20, TimeUnit.SECONDS)
+            .cachePublic()
+            .staleWhileRevalidate(60, TimeUnit.SECONDS);
+
     private final ProductCatalogService productCatalogService;
 
     public ProductCatalogController(ProductCatalogService productCatalogService) {
@@ -33,7 +40,7 @@ public class ProductCatalogController {
     }
 
     @GetMapping("/products")
-    public PageResponse<ProductResponse> getProducts(
+    public ResponseEntity<PageResponse<ProductResponse>> getProducts(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) @Min(1) Long brandId,
             @RequestParam(required = false) @Min(1) Long categoryId,
@@ -43,8 +50,10 @@ public class ProductCatalogController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "12") @Min(1) @Max(100) int size,
             @RequestParam(defaultValue = "newest") String sort) {
-        return productCatalogService.getProducts(
-                keyword, brandId, categoryId, productType, minPrice, maxPrice, page, size, sort);
+        return ResponseEntity.ok()
+                .cacheControl(CATALOG_CACHE)
+                .body(productCatalogService.getProducts(
+                        keyword, brandId, categoryId, productType, minPrice, maxPrice, page, size, sort));
     }
 
     @GetMapping("/products/{id}")
@@ -53,12 +62,16 @@ public class ProductCatalogController {
     }
 
     @GetMapping("/brands")
-    public List<BrandResponse> getBrands() {
-        return productCatalogService.getBrands();
+    public ResponseEntity<List<BrandResponse>> getBrands() {
+        return ResponseEntity.ok()
+                .cacheControl(CATALOG_CACHE)
+                .body(productCatalogService.getBrands());
     }
 
     @GetMapping("/categories")
-    public List<CategoryResponse> getCategories() {
-        return productCatalogService.getCategories();
+    public ResponseEntity<List<CategoryResponse>> getCategories() {
+        return ResponseEntity.ok()
+                .cacheControl(CATALOG_CACHE)
+                .body(productCatalogService.getCategories());
     }
 }
