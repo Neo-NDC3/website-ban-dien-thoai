@@ -53,8 +53,17 @@ export function AuthProvider({ children }) {
       }
     }
 
+    function handleExpiredSession() {
+      delete apiClient.defaults.headers.common.Authorization
+      setSession(null)
+    }
+
     window.addEventListener('storage', syncSession)
-    return () => window.removeEventListener('storage', syncSession)
+    window.addEventListener('phonestore:session-expired', handleExpiredSession)
+    return () => {
+      window.removeEventListener('storage', syncSession)
+      window.removeEventListener('phonestore:session-expired', handleExpiredSession)
+    }
   }, [])
 
   function saveSession(nextSession) {

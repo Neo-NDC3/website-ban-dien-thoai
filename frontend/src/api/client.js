@@ -39,4 +39,34 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status
+    const config = error?.config
+    if (status === 401 && config && !config._retriedWithoutAuth) {
+      const hadSession = Boolean(localStorage.getItem(sessionStorageKey))
+      if (hadSession || apiClient.defaults.headers.common.Authorization) {
+        localStorage.removeItem(sessionStorageKey)
+        delete apiClient.defaults.headers.common.Authorization
+        window.dispatchEvent(new Event('phonestore:session-expired'))
+
+        const url = String(config.url || '')
+        const isProtectedPath = /^\/?(notifications|support|orders|customer|admin|staff|profile)(\/|$)/.test(url)
+        if ((config.method || 'get').toLowerCase() === 'get' && !isProtectedPath) {
+          return apiClient.request({
+            ...config,
+            _retriedWithoutAuth: true,
+            headers: {
+              ...config.headers,
+              Authorization: null,
+            },
+          })
+        }
+      }
+    }
+    return Promise.reject(error)
+  },
+)
+
 export default apiClient
