@@ -243,9 +243,17 @@ function HomePage({ apiStatus }) {
           <strong>Lưu ý:</strong> Máy chủ đang khởi động, lần tải dữ liệu đầu tiên có thể mất khoảng <strong>30–60 giây</strong>. Vui lòng đợi trong giây lát...
         </div>
       )}
-      <HomeRecommendations />
-      <HomeUsedPhoneRecommendations />
-      <HomeAccessoryRecommendations />
+      {apiStatus.state === 'disconnected' && (
+        <div className="cold-start-notice cold-start-notice--error" role="alert">
+          <strong>Không kết nối được máy chủ.</strong> Vui lòng kiểm tra backend trên Render hoặc bấm{' '}
+          <button type="button" className="text-link" onClick={() => window.location.reload()}>
+            Tải lại trang
+          </button>.
+        </div>
+      )}
+      <HomeRecommendations apiReady={apiStatus.state === 'connected'} />
+      <HomeUsedPhoneRecommendations apiReady={apiStatus.state === 'connected'} />
+      <HomeAccessoryRecommendations apiReady={apiStatus.state === 'connected'} />
       <HomeBuyingGuide />
     </>
   )
@@ -268,13 +276,19 @@ const quickAccessorySuggestionItems = [
   { label: 'Baseus', keyword: 'Baseus', path: '/accessories' },
 ]
 
-const HOME_CACHE_PREFIX = 'phonestore.home_carousel.v1.'
+const HOME_CACHE_PREFIX = 'phonestore.home_carousel.v2.'
+const HOME_CACHE_TTL_MS = 24 * 60 * 60 * 1000
 
 function readHomeCarouselCache(productType) {
   try {
-    const raw = window.sessionStorage.getItem(`${HOME_CACHE_PREFIX}${productType}`)
+    const raw = window.localStorage.getItem(`${HOME_CACHE_PREFIX}${productType}`)
     const parsed = raw ? JSON.parse(raw) : null
-    if (parsed && Array.isArray(parsed.products)) {
+    if (
+      parsed
+      && Array.isArray(parsed.products)
+      && typeof parsed.updatedAt === 'number'
+      && Date.now() - parsed.updatedAt < HOME_CACHE_TTL_MS
+    ) {
       return { products: parsed.products, brands: Array.isArray(parsed.brands) ? parsed.brands : [] }
     }
   } catch {
@@ -285,9 +299,9 @@ function readHomeCarouselCache(productType) {
 
 function writeHomeCarouselCache(productType, products, brands) {
   try {
-    window.sessionStorage.setItem(
+    window.localStorage.setItem(
       `${HOME_CACHE_PREFIX}${productType}`,
-      JSON.stringify({ products, brands }),
+      JSON.stringify({ products, brands, updatedAt: Date.now() }),
     )
   } catch {
     // Ignore quota errors
@@ -305,6 +319,7 @@ function HomeProductCarousel({
   errorText,
   emptyText,
   showBrands = false,
+  apiReady = false,
 }) {
   const initialCache = readHomeCarouselCache(productType)
   const [products, setProducts] = useState(() => initialCache?.products ?? [])
@@ -317,6 +332,7 @@ function HomeProductCarousel({
 
   useEffect(() => {
     const controller = new AbortController()
+    if (products.length === 0) setLoading(true)
     Promise.all([
       apiClient.get('/products', {
         params: { page: 0, size: 10, sort: 'newest', productType },
@@ -344,7 +360,7 @@ function HomeProductCarousel({
       })
 
     return () => controller.abort()
-  }, [productType, showBrands, errorText])
+  }, [productType, showBrands, errorText, apiReady])
 
   function syncCarouselControls() {
     const track = trackRef.current
@@ -440,7 +456,7 @@ function HomeProductCarousel({
   )
 }
 
-function HomeRecommendations() {
+function HomeRecommendations({ apiReady }) {
   return (
     <HomeProductCarousel
       productType="PHONE"
@@ -453,6 +469,7 @@ function HomeRecommendations() {
       errorText="Không tải được gợi ý điện thoại. Vui lòng kiểm tra kết nối."
       emptyText="Chưa có điện thoại để gợi ý. Hãy thêm sản phẩm trong trang Quản trị."
       showBrands
+      apiReady={apiReady}
     />
   )
 }
@@ -464,7 +481,7 @@ const quickUsedPhoneSuggestionItems = [
   { label: 'Realme cũ', keyword: 'Realme', path: '/used-phones' },
 ]
 
-function HomeUsedPhoneRecommendations() {
+function HomeUsedPhoneRecommendations({ apiReady }) {
   return (
     <HomeProductCarousel
       productType="USED_PHONE"
@@ -476,11 +493,12 @@ function HomeUsedPhoneRecommendations() {
       loadingText="Đang tải gợi ý điện thoại cũ..."
       errorText="Không tải được gợi ý điện thoại cũ. Vui lòng kiểm tra kết nối."
       emptyText="Chưa có điện thoại cũ để gợi ý. Hãy thêm sản phẩm loại Điện thoại cũ trong trang Quản trị."
+      apiReady={apiReady}
     />
   )
 }
 
-function HomeAccessoryRecommendations() {
+function HomeAccessoryRecommendations({ apiReady }) {
   return (
     <HomeProductCarousel
       productType="ACCESSORY"
@@ -492,6 +510,7 @@ function HomeAccessoryRecommendations() {
       loadingText="Đang tải gợi ý phụ kiện..."
       errorText="Không tải được gợi ý phụ kiện. Vui lòng kiểm tra kết nối."
       emptyText="Chưa có phụ kiện để gợi ý. Hãy thêm phụ kiện trong trang Quản trị."
+      apiReady={apiReady}
     />
   )
 }
@@ -3100,29 +3119,39 @@ function App() {
 
   useEffect(() => {
     let active = true
+    let retryTimer = null
+    const maxAttempts = 10
 
-    apiClient.get('/health')
-      .then(({ data }) => {
-        if (active) {
-          setApiStatus({
-            state: 'connected',
-            label: 'đã kết nối',
-            detail: `${data.service} ${data.status}`,
-          })
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setApiStatus({
-            state: 'disconnected',
-            label: 'chưa kết nối',
-            detail: 'Khởi động backend tại cổng 8080 để kết nối.',
-          })
-        }
-      })
+    function checkHealth(attempt) {
+      apiClient.get('/health', { timeout: 12000 })
+        .then(({ data }) => {
+          if (active) {
+            setApiStatus({
+              state: 'connected',
+              label: 'đã kết nối',
+              detail: `${data.service} ${data.status}`,
+            })
+          }
+        })
+        .catch(() => {
+          if (!active) return
+          if (attempt < maxAttempts) {
+            retryTimer = window.setTimeout(() => checkHealth(attempt + 1), 4000)
+          } else {
+            setApiStatus({
+              state: 'disconnected',
+              label: 'chưa kết nối',
+              detail: 'Không thể kết nối tới máy chủ. Vui lòng thử tải lại trang.',
+            })
+          }
+        })
+    }
+
+    checkHealth(1)
 
     return () => {
       active = false
+      if (retryTimer) window.clearTimeout(retryTimer)
     }
   }, [])
 
