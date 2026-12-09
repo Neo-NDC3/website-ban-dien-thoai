@@ -4,7 +4,7 @@ export const sessionStorageKey = 'phonestore.session'
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
-  timeout: 25000,
+  timeout: 75000,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',

@@ -251,9 +251,9 @@ function HomePage({ apiStatus }) {
           </button>.
         </div>
       )}
-      <HomeRecommendations apiReady={apiStatus.state === 'connected'} />
-      <HomeUsedPhoneRecommendations apiReady={apiStatus.state === 'connected'} />
-      <HomeAccessoryRecommendations apiReady={apiStatus.state === 'connected'} />
+      <HomeRecommendations apiStatusState={apiStatus.state} />
+      <HomeUsedPhoneRecommendations apiStatusState={apiStatus.state} />
+      <HomeAccessoryRecommendations apiStatusState={apiStatus.state} />
       <HomeBuyingGuide />
     </>
   )
@@ -319,8 +319,9 @@ function HomeProductCarousel({
   errorText,
   emptyText,
   showBrands = false,
-  apiReady = false,
+  apiStatusState = 'checking',
 }) {
+  const apiReady = apiStatusState === 'connected'
   const initialCache = readHomeCarouselCache(productType)
   const [products, setProducts] = useState(() => initialCache?.products ?? [])
   const [brands, setBrands] = useState(() => initialCache?.brands ?? [])
@@ -333,6 +334,7 @@ function HomeProductCarousel({
   useEffect(() => {
     const controller = new AbortController()
     if (products.length === 0) setLoading(true)
+    setError('')
     Promise.all([
       apiClient.get('/products', {
         params: { page: 0, size: 10, sort: 'newest', productType },
@@ -351,16 +353,18 @@ function HomeProductCarousel({
         writeHomeCarouselCache(productType, nextProducts, nextBrands)
       })
       .catch(() => {
-        if (!controller.signal.aborted && !readHomeCarouselCache(productType)) {
+        if (!controller.signal.aborted && !readHomeCarouselCache(productType) && apiStatusState !== 'checking') {
           setError(errorText)
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
+        if (!controller.signal.aborted && (apiStatusState !== 'checking' || readHomeCarouselCache(productType))) {
+          setLoading(false)
+        }
       })
 
     return () => controller.abort()
-  }, [productType, showBrands, errorText, apiReady])
+  }, [productType, showBrands, errorText, apiReady, apiStatusState])
 
   function syncCarouselControls() {
     const track = trackRef.current
@@ -456,7 +460,7 @@ function HomeProductCarousel({
   )
 }
 
-function HomeRecommendations({ apiReady }) {
+function HomeRecommendations({ apiStatusState }) {
   return (
     <HomeProductCarousel
       productType="PHONE"
@@ -469,7 +473,7 @@ function HomeRecommendations({ apiReady }) {
       errorText="Không tải được gợi ý điện thoại. Vui lòng kiểm tra kết nối."
       emptyText="Chưa có điện thoại để gợi ý. Hãy thêm sản phẩm trong trang Quản trị."
       showBrands
-      apiReady={apiReady}
+      apiStatusState={apiStatusState}
     />
   )
 }
@@ -481,7 +485,7 @@ const quickUsedPhoneSuggestionItems = [
   { label: 'Realme cũ', keyword: 'Realme', path: '/used-phones' },
 ]
 
-function HomeUsedPhoneRecommendations({ apiReady }) {
+function HomeUsedPhoneRecommendations({ apiStatusState }) {
   return (
     <HomeProductCarousel
       productType="USED_PHONE"
@@ -493,12 +497,12 @@ function HomeUsedPhoneRecommendations({ apiReady }) {
       loadingText="Đang tải gợi ý điện thoại cũ..."
       errorText="Không tải được gợi ý điện thoại cũ. Vui lòng kiểm tra kết nối."
       emptyText="Chưa có điện thoại cũ để gợi ý. Hãy thêm sản phẩm loại Điện thoại cũ trong trang Quản trị."
-      apiReady={apiReady}
+      apiStatusState={apiStatusState}
     />
   )
 }
 
-function HomeAccessoryRecommendations({ apiReady }) {
+function HomeAccessoryRecommendations({ apiStatusState }) {
   return (
     <HomeProductCarousel
       productType="ACCESSORY"
@@ -510,7 +514,7 @@ function HomeAccessoryRecommendations({ apiReady }) {
       loadingText="Đang tải gợi ý phụ kiện..."
       errorText="Không tải được gợi ý phụ kiện. Vui lòng kiểm tra kết nối."
       emptyText="Chưa có phụ kiện để gợi ý. Hãy thêm phụ kiện trong trang Quản trị."
-      apiReady={apiReady}
+      apiStatusState={apiStatusState}
     />
   )
 }
