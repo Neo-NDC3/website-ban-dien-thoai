@@ -562,10 +562,24 @@ function ProductCard({ product }) {
   const navigate = useNavigate()
   const [justAdded, setJustAdded] = useState(false)
   const [cartNotice, setCartNotice] = useState('')
+  const [imageRetry, setImageRetry] = useState(0)
+  const [imageFailed, setImageFailed] = useState(false)
 
   const activeVariants = product.variants.filter((variant) => variant.active !== false)
   const defaultVariant = activeVariants.find((variant) => variant.stock > 0) || activeVariants[0] || product.variants[0]
   const imageUrl = defaultVariant?.imageUrl || product.imageUrl
+  const resolvedImageUrl = imageUrl && imageRetry > 0 && imageUrl.startsWith('/api/')
+    ? `${imageUrl}${imageUrl.includes('?') ? '&' : '?'}retry=${imageRetry}`
+    : imageUrl
+
+  useEffect(() => {
+    if (!imageFailed || !imageUrl || !imageUrl.startsWith('/api/') || imageRetry >= 6) return
+    const timer = window.setTimeout(() => {
+      setImageFailed(false)
+      setImageRetry((count) => count + 1)
+    }, 8000)
+    return () => window.clearTimeout(timer)
+  }, [imageFailed, imageRetry, imageUrl])
   const totalStock = activeVariants.reduce((sum, variant) => sum + (variant.stock ?? 0), 0)
   const inStock = totalStock > 0 && Boolean(defaultVariant && defaultVariant.stock > 0)
   const inCartQuantity = defaultVariant
@@ -614,8 +628,19 @@ function ProductCard({ product }) {
   return (
     <article className="product-card">
       <NavLink className="product-card-image" to={`/products/${product.id}`} aria-label={`Xem ${product.name}`}>
-        {imageUrl
-          ? <img src={imageUrl} alt={product.name} loading="lazy" />
+        {resolvedImageUrl
+          ? (
+            <img
+              src={resolvedImageUrl}
+              alt={product.name}
+              loading="lazy"
+              onError={() => {
+                if (imageUrl && imageUrl.startsWith('/api/') && imageRetry < 6) {
+                  setImageFailed(true)
+                }
+              }}
+            />
+          )
           : <span className="product-image-placeholder" aria-hidden="true">P</span>}
         {badgeLabel && <span className="product-card-badge">{badgeLabel}</span>}
       </NavLink>
